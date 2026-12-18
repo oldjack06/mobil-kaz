@@ -1,0 +1,4 @@
+﻿.dart_tool/
+build/
+android/app/upload-keystore.jks
+android/key.properties
