@@ -91,15 +91,11 @@ class ApiService {
     return jsonDecode(res.body) as Map<String, dynamic>;
   }
 
-  Future<Map<String, dynamic>> cikimKaydet({
+  Future> cikimKaydet({
     required int yuklemeId,
-    required bool  param($m)
-  if ($m.Value -eq 'aktarimTarihi' -or $m.Value -like 'cikim_*aktarim*') { $m.Value } else { 'aktarim' }
-,
+    required bool aktarim,
     required int cikimMakineId,
-    required String  param($m)
-  if ($m.Value -eq 'aktarimTarihi' -or $m.Value -like 'cikim_*aktarim*') { $m.Value } else { 'aktarim' }
-,
+    required String aktarimTarihi,
     required String baslangicTarihi,
     required double sicaklik,
     required int nem,
@@ -118,24 +114,16 @@ class ApiService {
       },
       body: jsonEncode({
         'yukleme_id': yuklemeId,
-        'cikim_makinesi_ param($m)
-  if ($m.Value -eq 'aktarimTarihi' -or $m.Value -like 'cikim_*aktarim*') { $m.Value } else { 'aktarim' }
-  param($m)
-  if ($m.Value -eq 'aktarimTarihi' -or $m.Value -like 'cikim_*aktarim*') { $m.Value } else { 'aktarim' }
- ? 1 : 0,
+        'cikim_makinesi_aktarim': aktarim ? 1 : 0,
         'cikim_makine_id': cikimMakineId,
-        'cikim_ param($m)
-  if ($m.Value -eq 'aktarimTarihi' -or $m.Value -like 'cikim_*aktarim*') { $m.Value } else { 'aktarim' }
-  param($m)
-  if ($m.Value -eq 'aktarimTarihi' -or $m.Value -like 'cikim_*aktarim*') { $m.Value } else { 'aktarim' }
-,
+        'cikim_aktarim_tarihi': aktarimTarihi,
         'cikim_baslangic_tarihi': baslangicTarihi,
         'sicaklik': sicaklik,
         'nem': nem,
         'zayif_civciv_sayisi': zayif,
         'deforme_civciv_sayisi': deforme,
         'olu_cikim_sayisi': oluCikim,
-        'cikmayan_sayisi': cikmayan,
+        'cikmayan_yumurta_sayisi': cikmayan,
         'durum': durum,
       }),
     );
