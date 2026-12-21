@@ -126,7 +126,7 @@ class _CikimSheetState extends State<CikimSheet> {
         yuklemeId: int.parse(widget.yukleme['id'].toString()),
         aktarim: _seciliMakineId != null,
         cikimMakineId: _seciliMakineId ?? 0,
-        aktarim: bugun,
+        aktarimTarihi: bugun,
         baslangicTarihi: bugun,
         sicaklik: 37.2,
         nem: 70,
