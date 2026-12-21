@@ -124,9 +124,9 @@ class _CikimSheetState extends State<CikimSheet> {
       final bugun = DateTime.now().toIso8601String().substring(0, 10);
       final res = await _api.cikimKaydet(
         yuklemeId: int.parse(widget.yukleme['id'].toString()),
-        aktarım: _seciliMakineId != null,
+        aktarim: _seciliMakineId != null,
         cikimMakineId: _seciliMakineId ?? 0,
-        aktarımTarihi: bugun,
+        aktarim: bugun,
         baslangicTarihi: bugun,
         sicaklik: 37.2,
         nem: 70,
