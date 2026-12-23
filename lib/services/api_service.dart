@@ -21,7 +21,7 @@ class ApiService {
     await prefs.remove('auth_token');
   }
 
-  Future> girisYap(String email, String password) async {
+  Future<Map<String, dynamic>> girisYap(String email, String password) async {
     final res = await http.post(
       Uri.parse('$baseUrl/login.php'),
       headers: {'Content-Type': 'application/json'},
@@ -34,7 +34,7 @@ class ApiService {
     return data;
   }
 
-  Future> kuluckaOzetGetir() async {
+  Future<Map<String, dynamic>> kuluckaOzetGetir() async {
     final token = await _tokenAl();
     final res = await http.get(
       Uri.parse('$baseUrl/kulucka_ozet.php'),
@@ -46,7 +46,7 @@ class ApiService {
     return jsonDecode(res.body) as Map<String, dynamic>;
   }
 
-  Future> partiKaydet(Map<String, dynamic> payload) async {
+  Future<Map<String, dynamic>> partiKaydet(Map<String, dynamic> payload) async {
     final token = await _tokenAl();
     final res = await http.post(
       Uri.parse('$baseUrl/parti_kaydet.php'),
@@ -59,7 +59,7 @@ class ApiService {
     return jsonDecode(res.body) as Map<String, dynamic>;
   }
 
-  Future> fenerlemeKaydet({
+  Future<Map<String, dynamic>> fenerlemeKaydet({
     required int yuklemeId,
     required String tarih,
     required int dolulukOrani,
@@ -88,7 +88,7 @@ class ApiService {
     return jsonDecode(res.body) as Map<String, dynamic>;
   }
 
-  Future> cikimKaydet({
+  Future<Map<String, dynamic>> cikimKaydet({
     required int yuklemeId,
     required bool aktarim,
     required int cikimMakineId,
@@ -127,7 +127,7 @@ class ApiService {
     return jsonDecode(res.body) as Map<String, dynamic>;
   }
 
-  Future> cevirmeLogKaydet(Map<String, dynamic> payload) async {
+  Future<Map<String, dynamic>> cevirmeLogKaydet(Map<String, dynamic> payload) async {
     final token = await _tokenAl();
     final res = await http.post(
       Uri.parse('$baseUrl/cevirme_log_kaydet.php'),
