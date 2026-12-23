@@ -33,11 +33,18 @@ class _FenerlemeSheetState extends State<FenerlemeSheet> {
   Future<void> _kaydet() async {
     setState(() => _kaydediliyor = true);
     try {
+      final bosAdet = int.tryParse(_dolsuzCtrl.text.trim()) ?? 0;
+      final oluAdet = int.tryParse(_oluCtrl.text.trim()) ?? 0;
+      final doluAdet = _netDollu;
+      final oran = _yuklenen > 0 ? ((doluAdet * 100) / _yuklenen).round() : 0;
       final res = await _api.fenerlemeKaydet(
         yuklemeId: int.parse(widget.yukleme['id'].toString()),
         tarih: DateTime.now().toIso8601String().substring(0, 10),
-        dolsuzSayisi: int.tryParse(_dolsuzCtrl.text.trim()) ?? 0,
-        oluEmbriyoSayisi: int.tryParse(_oluCtrl.text.trim()) ?? 0,
+        dolulukOrani: oran,
+        doluYumurta: doluAdet,
+        bosYumurta: bosAdet,
+        oluEmbriyo: oluAdet,
+        notlar: '',
       );
       if (!mounted) return;
       if (res['ok'] == true) Navigator.of(context).pop(true);
