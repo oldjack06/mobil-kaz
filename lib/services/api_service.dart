@@ -4,7 +4,6 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 class ApiService {
-  // Kendi sunucu adresinizi yazın (sonunda slash olmasın)
   static const String baseUrl = 'https://siteniz.com/api';
 
   Future<String?> _tokenAl() async {
