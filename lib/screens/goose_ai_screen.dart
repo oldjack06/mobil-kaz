@@ -48,8 +48,7 @@ class _GooseAiScreenState extends State<GooseAiScreen> {
 
   String _stripHtml(String html) {
     return html
-        .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '
-')
+        .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
         .replaceAll(RegExp(r'<[^>]+>'), '')
         .replaceAll('&nbsp;', ' ')
         .replaceAll('&amp;', '&')
