@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import '../services/goose_api_client.dart';
 import 'goose_ai_screen.dart';
 import 'goose_crm_screen.dart';
