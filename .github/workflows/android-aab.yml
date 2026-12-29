@@ -35,19 +35,21 @@ jobs:
           echo "$KS_B64" | base64 -d > android/app/upload-keystore.jks
           printf "storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=upload-keystore.jks\n" "$KS_PASS" "$KEY_PASS" "$KEY_ALIAS_VAL" > android/key.properties
 
-      - name: Configure INTERNET permission and release signing
+      - name: Configure INTERNET permission, app name (goose), and release signing
         run: |
           python3 - << 'PY'
           from pathlib import Path
+          import re
 
-          # 1. AndroidManifest.xml icine temiz INTERNET izni ekle
+          # 1. AndroidManifest.xml icine INTERNET izni ekle ve uygulama adini goose yap
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           if manifest.exists():
               m_txt = manifest.read_text(encoding="utf-8")
               if "android.permission.INTERNET" not in m_txt:
                   perm = '    <uses-permission android:name="android.permission.INTERNET" />\n'
                   m_txt = m_txt.replace("<application", perm + "    <application", 1)
-                  manifest.write_text(m_txt, encoding="utf-8")
+              m_txt = re.sub(r'android:label="[^"]*"', 'android:label="goose"', m_txt)
+              manifest.write_text(m_txt, encoding="utf-8")
 
           # 2. build.gradle.kts veya build.gradle icine release signing ekle
           kts = Path("android/app/build.gradle.kts")
@@ -105,10 +107,22 @@ jobs:
                   groovy.write_text(txt, encoding="utf-8")
           PY
 
-      - name: Get dependencies & analyze
+      - name: Get dependencies, generate app icons & analyze
         run: |
           flutter pub get
           flutter analyze --no-fatal-infos --no-fatal-warnings
+          if [ -f "assets/icon/app_icon.png" ]; then
+            cat <<EOF > flutter_launcher_icons.yaml
+          flutter_launcher_icons:
+            android: true
+            image_path: "assets/icon/app_icon.png"
+            min_sdk_android: 21
+            adaptive_icon_background: "#1E56D9"
+            adaptive_icon_foreground: "assets/icon/app_icon.png"
+          EOF
+            flutter pub add --dev flutter_launcher_icons
+            dart run flutter_launcher_icons -f flutter_launcher_icons.yaml
+          fi
 
       - name: Build release AAB & APK
         run: |
