@@ -18,11 +18,15 @@ jobs:
       - name: Generate Android scaffold if missing
         run: |
           if [ ! -d "android" ]; then
-            flutter create --platforms=android --org com.sirketadi.hattusa .
+            flutter create --platforms=android --org com.zeonyazilim.hattusa .
           fi
 
       - name: Decode keystore
         run: |
+          if [ -z "${{ secrets.KEYSTORE_BASE64 }}" ]; then
+            echo "HATA: GitHub Secrets icinde KEYSTORE_BASE64 tanimli degil!"
+            exit 1
+          fi
           echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > android/app/upload-keystore.jks
           cat <<EOF > android/key.properties
           storePassword=${{ secrets.KEYSTORE_PASSWORD }}
@@ -31,14 +35,93 @@ jobs:
           storeFile=upload-keystore.jks
           EOF
 
+      - name: Configure INTERNET permission and release signing
+        run: |
+          python3 - << 'PY'
+          from pathlib import Path
+          import re
+
+          # 1. AndroidManifest.xml icine INTERNET izni ekle
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          if manifest.exists():
+              m_txt = manifest.read_text(encoding="utf-8")
+              if "android.permission.INTERNET" not in m_txt:
+                  m_txt = m_txt.replace("<manifest", "<manifest", 1)
+                  m_txt = re.sub(r"(<manifest[^>]*>)", r"\1\n    <uses-permission android:name=\"android.permission.INTERNET\"/>", m_txt, count=1)
+                  manifest.write_text(m_txt, encoding="utf-8")
+
+          # 2. build.gradle.kts veya build.gradle icine release signing ekle
+          kts = Path("android/app/build.gradle.kts")
+          groovy = Path("android/app/build.gradle")
+
+          if kts.exists():
+              txt = kts.read_text(encoding="utf-8")
+              if "key.properties" not in txt:
+                  imports = "import java.util.Properties\nimport java.io.FileInputStream\n\n"
+                  props_load = (
+                      "val keystoreProperties = Properties()\n"
+                      "val keystorePropertiesFile = rootProject.file(\"key.properties\")\n"
+                      "if (keystorePropertiesFile.exists()) {\n"
+                      "    keystoreProperties.load(FileInputStream(keystorePropertiesFile))\n"
+                      "}\n\n"
+                  )
+                  txt = imports + props_load + txt
+                  signing_block = (
+                      "    signingConfigs {\n"
+                      "        create(\"release\") {\n"
+                      "            keyAlias = keystoreProperties.getProperty(\"keyAlias\")\n"
+                      "            keyPassword = keystoreProperties.getProperty(\"keyPassword\")\n"
+                      "            storeFile = keystoreProperties.getProperty(\"storeFile\")?.let { file(it) }\n"
+                      "            storePassword = keystoreProperties.getProperty(\"storePassword\")\n"
+                      "        }\n"
+                      "    }\n"
+                  )
+                  txt = txt.replace("    buildTypes {", signing_block + "\n    buildTypes {", 1)
+                  txt = txt.replace("signingConfig = signingConfigs.getByName(\"debug\")", "signingConfig = signingConfigs.getByName(\"release\")")
+                  kts.write_text(txt, encoding="utf-8")
+          elif groovy.exists():
+              txt = groovy.read_text(encoding="utf-8")
+              if "key.properties" not in txt:
+                  props_load = (
+                      "def keystoreProperties = new Properties()\n"
+                      "def keystorePropertiesFile = rootProject.file('key.properties')\n"
+                      "if (keystorePropertiesFile.exists()) {\n"
+                      "    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))\n"
+                      "}\n\n"
+                  )
+                  txt = props_load + txt
+                  signing_block = (
+                      "    signingConfigs {\n"
+                      "        release {\n"
+                      "            keyAlias keystoreProperties['keyAlias']\n"
+                      "            keyPassword keystoreProperties['keyPassword']\n"
+                      "            storeFile keystoreProperties['storeFile'] ? file(keystoreProperties['storeFile']) : null\n"
+                      "            storePassword keystoreProperties['storePassword']\n"
+                      "        }\n"
+                      "    }\n"
+                  )
+                  txt = txt.replace("    buildTypes {", signing_block + "\n    buildTypes {", 1)
+                  txt = txt.replace("signingConfig = signingConfigs.debug", "signingConfig = signingConfigs.release")
+                  txt = txt.replace("signingConfig signingConfigs.debug", "signingConfig signingConfigs.release")
+                  groovy.write_text(txt, encoding="utf-8")
+          PY
+
       - name: Get dependencies & analyze
         run: |
           flutter pub get
           flutter analyze --no-fatal-infos --no-fatal-warnings
-      - name: Build release AAB
-        run: flutter build appbundle --release
+
+      - name: Build release AAB & APK
+        run: |
+          flutter build appbundle --release
+          flutter build apk --release
 
       - uses: actions/upload-artifact@v4
         with:
           name: hattusa-release-aab
           path: build/app/outputs/bundle/release/app-release.aab
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hattusa-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
