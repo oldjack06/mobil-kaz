@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'services/goose_api_client.dart';
 import 'screens/goose_shell_screen.dart';
 
