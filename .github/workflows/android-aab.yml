@@ -22,32 +22,31 @@ jobs:
           fi
 
       - name: Decode keystore
+        env:
+          KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS_VAL: ${{ secrets.KEY_ALIAS }}
         run: |
-          if [ -z "${{ secrets.KEYSTORE_BASE64 }}" ]; then
+          if [ -z "$KS_B64" ]; then
             echo "HATA: GitHub Secrets icinde KEYSTORE_BASE64 tanimli degil!"
             exit 1
           fi
-          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > android/app/upload-keystore.jks
-          cat <<EOF > android/key.properties
-          storePassword=${{ secrets.KEYSTORE_PASSWORD }}
-          keyPassword=${{ secrets.KEY_PASSWORD }}
-          keyAlias=${{ secrets.KEY_ALIAS }}
-          storeFile=upload-keystore.jks
-          EOF
+          echo "$KS_B64" | base64 -d > android/app/upload-keystore.jks
+          printf "storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=upload-keystore.jks\n" "$KS_PASS" "$KEY_PASS" "$KEY_ALIAS_VAL" > android/key.properties
 
       - name: Configure INTERNET permission and release signing
         run: |
           python3 - << 'PY'
           from pathlib import Path
-          import re
 
-          # 1. AndroidManifest.xml icine INTERNET izni ekle
+          # 1. AndroidManifest.xml icine temiz INTERNET izni ekle
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           if manifest.exists():
               m_txt = manifest.read_text(encoding="utf-8")
               if "android.permission.INTERNET" not in m_txt:
-                  m_txt = m_txt.replace("<manifest", "<manifest", 1)
-                  m_txt = re.sub(r"(<manifest[^>]*>)", r"\1\n    <uses-permission android:name=\"android.permission.INTERNET\"/>", m_txt, count=1)
+                  perm = '    <uses-permission android:name="android.permission.INTERNET" />\n'
+                  m_txt = m_txt.replace("<application", perm + "    <application", 1)
                   manifest.write_text(m_txt, encoding="utf-8")
 
           # 2. build.gradle.kts veya build.gradle icine release signing ekle
