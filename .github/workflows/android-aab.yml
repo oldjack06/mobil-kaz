@@ -120,8 +120,8 @@ jobs:
             adaptive_icon_background: "#1E56D9"
             adaptive_icon_foreground: "assets/icon/app_icon.png"
           EOF
-            flutter pub add --dev flutter_launcher_icons
-            dart run flutter_launcher_icons -f flutter_launcher_icons.yaml
+            flutter pub add --dev 'flutter_launcher_icons:^0.14.4'
+            flutter pub run flutter_launcher_icons -f flutter_launcher_icons.yaml
           fi
 
       - name: Build release AAB & APK
