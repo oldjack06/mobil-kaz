@@ -65,6 +65,26 @@ class GooseApiClient {
         'Authorization': 'Bearer $token',
       };
 
+  Future> login({
+    required String email,
+    required String password,
+    String baseUrl = defaultBaseUrl,
+  }) async {
+    final res = await http.post(
+      Uri.parse('$baseUrl/login.php'),
+      headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+      body: jsonEncode({
+        'email': email,
+        'password': password,
+        'cihaz_adi': 'Goose Flutter Mobil',
+      }),
+    );
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    if (res.statusCode >= 400 || body['ok'] != true) {
+      throw Exception(body['message'] ?? 'Giriş başarısız (${res.statusCode})');
+    }
+    return body['data'] as Map<String, dynamic>;
+  }
   Future<GooseSession> fetchMe({required String token, String baseUrl = defaultBaseUrl}) async {
     final res = await http.get(Uri.parse('$baseUrl/me.php'), headers: _headers(token));
     final body = jsonDecode(res.body) as Map<String, dynamic>;
