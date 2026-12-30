@@ -66,7 +66,7 @@ class GooseApiClient {
         'Authorization': 'Bearer $token',
       };
 
-  Future> login({
+  Future<Map<String, dynamic>> login({
     required String email,
     required String password,
     String baseUrl = defaultBaseUrl,
@@ -133,7 +133,7 @@ class GooseApiClient {
     return (body['data']?['aktif_rol'] ?? hedefRol).toString();
   }
 
-  Future> dashboardGetir(
+  Future<Map<String, dynamic>> dashboardGetir(
     GooseSession session, {
     String periyot = 'hafta',
   }) async {
@@ -176,7 +176,7 @@ class GooseApiClient {
     }
   }
 
-  Future> crmMuhasebeGetir(
+  Future<Map<String, dynamic>> crmMuhasebeGetir(
     GooseSession session, {
     String bolum = 'cari_liste',
     int cariId = 0,
@@ -207,7 +207,7 @@ class GooseApiClient {
     return (body['data']?['kaynaklar'] as List<dynamic>? ?? []);
   }
 
-  Future> pazaryeriGetir(
+  Future<Map<String, dynamic>> pazaryeriGetir(
     GooseSession session, {
     String q = '',
   }) async {
@@ -221,7 +221,7 @@ class GooseApiClient {
     return (body['data'] as Map<String, dynamic>? ?? {});
   }
 
-  Future> mesajlarGetir(
+  Future<Map<String, dynamic>> mesajlarGetir(
     GooseSession session, {
     int aliciId = 0,
   }) async {
@@ -281,7 +281,7 @@ class GooseApiClient {
     }
   }
 
-  Future> asistanSor(
+  Future<Map<String, dynamic>> asistanSor(
     GooseSession session,
     String mesaj, {
     bool sesliMod = false,
