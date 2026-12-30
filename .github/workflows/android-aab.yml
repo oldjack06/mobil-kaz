@@ -45,9 +45,22 @@ jobs:
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           if manifest.exists():
               m_txt = manifest.read_text(encoding="utf-8")
-              if "android.permission.INTERNET" not in m_txt:
-                  perm = '    <uses-permission android:name="android.permission.INTERNET" />\n'
-                  m_txt = m_txt.replace("<application", perm + "    <application", 1)
+              for perm_name in ("android.permission.INTERNET", "android.permission.RECORD_AUDIO"):
+                  if perm_name not in m_txt:
+                      perm = f'    <uses-permission android:name="{perm_name}" />\n'
+                      m_txt = m_txt.replace("<application", perm + "    <application", 1)
+              if "android.intent.action.TTS_SERVICE" not in m_txt:
+                  queries = (
+                      '    <queries>\n'
+                      '        <intent>\n'
+                      '            <action android:name="android.intent.action.TTS_SERVICE" />\n'
+                      '        </intent>\n'
+                      '        <intent>\n'
+                      '            <action android:name="android.speech.RecognitionService" />\n'
+                      '        </intent>\n'
+                      '    </queries>\n'
+                  )
+                  m_txt = m_txt.replace("</manifest>", queries + "</manifest>", 1)
               m_txt = re.sub(r'android:label="[^"]*"', 'android:label="goose"', m_txt)
               manifest.write_text(m_txt, encoding="utf-8")
 
