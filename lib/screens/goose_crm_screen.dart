@@ -95,12 +95,7 @@ class _GooseCrmScreenState extends State<GooseCrmScreen> {
                     ),
                     const Center(child: Text('Bu cariye ait ön sipariş kaydı yok.')),
                     const Center(child: Text('CRM görüşme ve not kayıtları burada listelenir.')),
-                    Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Text('Tür: ${m['tur'] ?? '-'}
-E-posta: ${m['eposta'] ?? '-'}
-Adres: ${m['adres'] ?? '-'}'),
-                    ),
+                    Padding(padding: const EdgeInsets.all(16), child: Text('Tür: ${m['tur'] ?? '-'}\\nE-posta: ${m['eposta'] ?? '-'}\\nAdres: ${m['adres'] ?? '-'}')),
                   ],
                 ),
               ),
