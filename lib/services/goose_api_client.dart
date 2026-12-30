@@ -82,7 +82,7 @@ class GooseApiClient {
     );
     final body = jsonDecode(res.body) as Map<String, dynamic>;
     if (res.statusCode >= 400 || body['ok'] != true) {
-      throw Exception(body['message'] ?? 'Giriş başarısız (${res.statusCode})');
+      throw Exception(body['message'] ?? 'Giris basarisiz (${res.statusCode})');
     }
     return body['data'] as Map<String, dynamic>;
   }
@@ -97,7 +97,7 @@ class GooseApiClient {
     );
     final body = jsonDecode(res.body) as Map<String, dynamic>;
     if (res.statusCode >= 400 || body['ok'] != true) {
-      throw Exception(body['message'] ?? 'Profil alınamadı');
+      throw Exception(body['message'] ?? 'Profil alinamadi');
     }
     final d = body['data'] as Map<String, dynamic>;
     final rawRoles = (d['roller'] as List<dynamic>? ?? ['tedarikci'])
@@ -107,7 +107,7 @@ class GooseApiClient {
       baseUrl: baseUrl,
       token: token,
       ciftlikId: (d['ciftlik_id'] as num?)?.toInt() ?? 0,
-      ciftlikAdi: (d['ciftlik_adi'] ?? 'Hattuşa Kaz Çiftliği').toString(),
+      ciftlikAdi: (d['ciftlik_adi'] ?? 'Hattusa Kaz Ciftligi').toString(),
       yetkiliAdi: (d['yetkili_adi'] ?? '').toString(),
       sehir: (d['sehir'] ?? '').toString(),
       aktifRol: (d['aktif_rol'] ?? 'tedarikci').toString(),
@@ -128,7 +128,7 @@ class GooseApiClient {
     );
     final body = jsonDecode(res.body) as Map<String, dynamic>;
     if (res.statusCode >= 400 || body['ok'] != true) {
-      throw Exception(body['message'] ?? 'Rol değiştirilemedi');
+      throw Exception(body['message'] ?? 'Rol degistirilemedi');
     }
     return (body['data']?['aktif_rol'] ?? hedefRol).toString();
   }
@@ -142,7 +142,7 @@ class GooseApiClient {
     final res = await http.get(uri, headers: _headers(session.token));
     final body = jsonDecode(res.body) as Map<String, dynamic>;
     if (res.statusCode >= 400 || body['ok'] != true) {
-      throw Exception(body['message'] ?? 'Dashboard alınamadı');
+      throw Exception(body['message'] ?? 'Dashboard alinamadi');
     }
     return (body['data'] as Map<String, dynamic>? ?? {});
   }
@@ -156,7 +156,7 @@ class GooseApiClient {
     final res = await http.get(uri, headers: _headers(session.token));
     final body = jsonDecode(res.body) as Map<String, dynamic>;
     if (res.statusCode >= 400 || body['ok'] != true) {
-      throw Exception(body['message'] ?? 'Modül verisi alınamadı');
+      throw Exception(body['message'] ?? 'Modul verisi alinamadi');
     }
     return (body['data']?['kayitlar'] as List<dynamic>? ?? []);
   }
@@ -172,7 +172,7 @@ class GooseApiClient {
     );
     final body = jsonDecode(res.body) as Map<String, dynamic>;
     if (res.statusCode >= 400 || body['ok'] != true) {
-      throw Exception(body['message'] ?? 'Kayıt başarısız');
+      throw Exception(body['message'] ?? 'Kayit basarisiz');
     }
   }
 
@@ -188,7 +188,7 @@ class GooseApiClient {
     final res = await http.get(uri, headers: _headers(session.token));
     final body = jsonDecode(res.body) as Map<String, dynamic>;
     if (res.statusCode >= 400 || body['ok'] != true) {
-      throw Exception(body['message'] ?? 'CRM/Muhasebe alınamadı');
+      throw Exception(body['message'] ?? 'CRM/Muhasebe alinamadi');
     }
     return (body['data'] as Map<String, dynamic>? ?? {});
   }
@@ -202,7 +202,7 @@ class GooseApiClient {
     final res = await http.get(uri, headers: _headers(session.token));
     final body = jsonDecode(res.body) as Map<String, dynamic>;
     if (res.statusCode >= 400 || body['ok'] != true) {
-      throw Exception(body['message'] ?? 'Kaynaklar alınamadı');
+      throw Exception(body['message'] ?? 'Kaynaklar alinamadi');
     }
     return (body['data']?['kaynaklar'] as List<dynamic>? ?? []);
   }
@@ -216,7 +216,7 @@ class GooseApiClient {
     final res = await http.get(uri, headers: _headers(session.token));
     final body = jsonDecode(res.body) as Map<String, dynamic>;
     if (res.statusCode >= 400 || body['ok'] != true) {
-      throw Exception(body['message'] ?? 'Pazaryeri alınamadı');
+      throw Exception(body['message'] ?? 'Pazaryeri alinamadi');
     }
     return (body['data'] as Map<String, dynamic>? ?? {});
   }
@@ -231,7 +231,7 @@ class GooseApiClient {
     final res = await http.get(uri, headers: _headers(session.token));
     final body = jsonDecode(res.body) as Map<String, dynamic>;
     if (res.statusCode >= 400 || body['ok'] != true) {
-      throw Exception(body['message'] ?? 'Mesajlar alınamadı');
+      throw Exception(body['message'] ?? 'Mesajlar alinamadi');
     }
     return (body['data'] as Map<String, dynamic>? ?? {});
   }
@@ -248,7 +248,7 @@ class GooseApiClient {
     );
     final body = jsonDecode(res.body) as Map<String, dynamic>;
     if (res.statusCode >= 400 || body['ok'] != true) {
-      throw Exception(body['message'] ?? 'Mesaj gönderilemedi');
+      throw Exception(body['message'] ?? 'Mesaj gonderilemedi');
     }
   }
 
@@ -261,7 +261,7 @@ class GooseApiClient {
     final res = await http.get(uri, headers: _headers(session.token));
     final body = jsonDecode(res.body) as Map<String, dynamic>;
     if (res.statusCode >= 400 || body['ok'] != true) {
-      throw Exception(body['message'] ?? 'CRM müşterileri alınamadı');
+      throw Exception(body['message'] ?? 'CRM musterileri alinamadi');
     }
     return (body['data'] as List<dynamic>? ?? []);
   }
@@ -277,7 +277,7 @@ class GooseApiClient {
     );
     final body = jsonDecode(res.body) as Map<String, dynamic>;
     if (res.statusCode >= 400 || body['ok'] != true) {
-      throw Exception(body['message'] ?? 'Müşteri eklenemedi');
+      throw Exception(body['message'] ?? 'Musteri eklenemedi');
     }
   }
 
@@ -293,7 +293,7 @@ class GooseApiClient {
     );
     final body = jsonDecode(res.body) as Map<String, dynamic>;
     if (res.statusCode >= 400 || body['ok'] != true) {
-      throw Exception(body['message'] ?? 'Asistan yanıt veremedi');
+      throw Exception(body['message'] ?? 'Asistan yanit veremedi');
     }
     return body;
   }
