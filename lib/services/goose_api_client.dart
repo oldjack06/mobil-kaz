@@ -65,48 +65,19 @@ class GooseApiClient {
         'Authorization': 'Bearer $token',
       };
 
-  Future<Map<String, dynamic>> login({
-    required String email,
-    required String password,
-    String baseUrl = defaultBaseUrl,
-  }) async {
-    final res = await http.post(
-      Uri.parse('$baseUrl/login.php'),
-      headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
-      body: jsonEncode({
-        'email': email,
-        'password': password,
-        'cihaz_adi': 'Goose Flutter Mobil',
-      }),
-    );
-    final body = jsonDecode(res.body) as Map<String, dynamic>;
-    if (res.statusCode >= 400 || body['ok'] != true) {
-      throw Exception(body['message'] ?? 'Giriş başarısız (${res.statusCode})');
-    }
-    return body['data'] as Map<String, dynamic>;
-  }
-
-  Future<GooseSession> fetchMe({
-    required String token,
-    String baseUrl = defaultBaseUrl,
-  }) async {
-    final res = await http.get(
-      Uri.parse('$baseUrl/me.php'),
-      headers: _headers(token),
-    );
+  Future<GooseSession> fetchMe({required String token, String baseUrl = defaultBaseUrl}) async {
+    final res = await http.get(Uri.parse('$baseUrl/me.php'), headers: _headers(token));
     final body = jsonDecode(res.body) as Map<String, dynamic>;
     if (res.statusCode >= 400 || body['ok'] != true) {
       throw Exception(body['message'] ?? 'Profil alınamadı');
     }
     final d = body['data'] as Map<String, dynamic>;
-    final rawRoles = (d['roller'] as List<dynamic>? ?? ['tedarikci'])
-        .map((e) => e.toString())
-        .toList();
+    final rawRoles = (d['roller'] as List<dynamic>? ?? ['tedarikci']).map((e) => e.toString()).toList();
     return GooseSession(
       baseUrl: baseUrl,
       token: token,
       ciftlikId: (d['ciftlik_id'] as num?)?.toInt() ?? 0,
-      ciftlikAdi: (d['ciftlik_adi'] ?? 'Goose').toString(),
+      ciftlikAdi: (d['ciftlik_adi'] ?? 'Hattuşa Kaz Çiftliği').toString(),
       yetkiliAdi: (d['yetkili_adi'] ?? '').toString(),
       sehir: (d['sehir'] ?? '').toString(),
       aktifRol: (d['aktif_rol'] ?? 'tedarikci').toString(),
@@ -126,57 +97,67 @@ class GooseApiClient {
       body: jsonEncode({'hedef_rol': hedefRol}),
     );
     final body = jsonDecode(res.body) as Map<String, dynamic>;
-    if (res.statusCode >= 400 || body['ok'] != true) {
-      throw Exception(body['message'] ?? 'Rol değiştirilemedi');
-    }
+    if (res.statusCode >= 400 || body['ok'] != true) throw Exception(body['message'] ?? 'Rol değiştirilemedi');
     return (body['data']?['aktif_rol'] ?? hedefRol).toString();
   }
 
-  Future<Map<String, dynamic>> dashboardGetir(GooseSession session) async {
-    final res = await http.get(
-      Uri.parse('${session.baseUrl}/dashboard.php'),
+  Future<Map<String, dynamic>> dashboardGetir(GooseSession session, {String periyot = 'hafta'}) async {
+    final uri = Uri.parse('${session.baseUrl}/dashboard.php').replace(queryParameters: {'periyot': periyot});
+    final res = await http.get(uri, headers: _headers(session.token));
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    if (res.statusCode >= 400 || body['ok'] != true) throw Exception(body['message'] ?? 'Dashboard alınamadı');
+    return (body['data'] as Map<String, dynamic>? ?? {});
+  }
+
+  Future<List<dynamic>> ciftlikModulGetir(GooseSession session, String modul) async {
+    final uri = Uri.parse('${session.baseUrl}/ciftlik_modulleri.php').replace(queryParameters: {'modul': modul});
+    final res = await http.get(uri, headers: _headers(session.token));
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    if (res.statusCode >= 400 || body['ok'] != true) throw Exception(body['message'] ?? 'Modül verisi alınamadı');
+    return (body['data']?['kayitlar'] as List<dynamic>? ?? []);
+  }
+
+  Future<void> ciftlikModulKaydet(GooseSession session, Map<String, dynamic> payload) async {
+    final res = await http.post(
+      Uri.parse('${session.baseUrl}/ciftlik_modulleri.php'),
       headers: _headers(session.token),
+      body: jsonEncode(payload),
     );
     final body = jsonDecode(res.body) as Map<String, dynamic>;
-    if (res.statusCode >= 400 || body['ok'] != true) {
-      throw Exception(body['message'] ?? 'Dashboard verisi alınamadı');
-    }
+    if (res.statusCode >= 400 || body['ok'] != true) throw Exception(body['message'] ?? 'Kayıt başarısız');
+  }
+
+  Future<Map<String, dynamic>> crmMuhasebeGetir(GooseSession session, {String bolum = 'cari_liste', int cariId = 0}) async {
+    final qp = <String, String>{'bolum': bolum};
+    if (cariId > 0) qp['cari_id'] = '$cariId';
+    final uri = Uri.parse('${session.baseUrl}/crm_muhasebe.php').replace(queryParameters: qp);
+    final res = await http.get(uri, headers: _headers(session.token));
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    if (res.statusCode >= 400 || body['ok'] != true) throw Exception(body['message'] ?? 'CRM/Muhasebe alınamadı');
     return (body['data'] as Map<String, dynamic>? ?? {});
   }
 
   Future<List<dynamic>> kaynaklarGetir(GooseSession session, {String q = ''}) async {
-    final uri = Uri.parse('${session.baseUrl}/kaynaklar.php').replace(
-      queryParameters: q.isEmpty ? null : {'q': q},
-    );
+    final uri = Uri.parse('${session.baseUrl}/kaynaklar.php').replace(queryParameters: q.isEmpty ? null : {'q': q});
     final res = await http.get(uri, headers: _headers(session.token));
     final body = jsonDecode(res.body) as Map<String, dynamic>;
-    if (res.statusCode >= 400 || body['ok'] != true) {
-      throw Exception(body['message'] ?? 'Kaynaklar alınamadı');
-    }
+    if (res.statusCode >= 400 || body['ok'] != true) throw Exception(body['message'] ?? 'Kaynaklar alınamadı');
     return (body['data']?['kaynaklar'] as List<dynamic>? ?? []);
   }
 
   Future<Map<String, dynamic>> pazaryeriGetir(GooseSession session, {String q = ''}) async {
-    final uri = Uri.parse('${session.baseUrl}/pazaryeri.php').replace(
-      queryParameters: q.isEmpty ? null : {'q': q},
-    );
+    final uri = Uri.parse('${session.baseUrl}/pazaryeri.php').replace(queryParameters: q.isEmpty ? null : {'q': q});
     final res = await http.get(uri, headers: _headers(session.token));
     final body = jsonDecode(res.body) as Map<String, dynamic>;
-    if (res.statusCode >= 400 || body['ok'] != true) {
-      throw Exception(body['message'] ?? 'Pazaryeri verisi alınamadı');
-    }
+    if (res.statusCode >= 400 || body['ok'] != true) throw Exception(body['message'] ?? 'Pazaryeri alınamadı');
     return (body['data'] as Map<String, dynamic>? ?? {});
   }
 
   Future<Map<String, dynamic>> mesajlarGetir(GooseSession session, {int aliciId = 0}) async {
-    final uri = Uri.parse('${session.baseUrl}/mesajlar.php').replace(
-      queryParameters: aliciId > 0 ? {'alici_id': '$aliciId'} : null,
-    );
+    final uri = Uri.parse('${session.baseUrl}/mesajlar.php').replace(queryParameters: aliciId > 0 ? {'alici_id': '$aliciId'} : null);
     final res = await http.get(uri, headers: _headers(session.token));
     final body = jsonDecode(res.body) as Map<String, dynamic>;
-    if (res.statusCode >= 400 || body['ok'] != true) {
-      throw Exception(body['message'] ?? 'Mesajlar alınamadı');
-    }
+    if (res.statusCode >= 400 || body['ok'] != true) throw Exception(body['message'] ?? 'Mesajlar alınamadı');
     return (body['data'] as Map<String, dynamic>? ?? {});
   }
 
@@ -187,20 +168,14 @@ class GooseApiClient {
       body: jsonEncode({'alici_id': aliciId, 'mesaj': mesaj}),
     );
     final body = jsonDecode(res.body) as Map<String, dynamic>;
-    if (res.statusCode >= 400 || body['ok'] != true) {
-      throw Exception(body['message'] ?? 'Mesaj gönderilemedi');
-    }
+    if (res.statusCode >= 400 || body['ok'] != true) throw Exception(body['message'] ?? 'Mesaj gönderilemedi');
   }
 
   Future<List<dynamic>> crmMusterilerGetir(GooseSession session, {String q = ''}) async {
-    final uri = Uri.parse('${session.baseUrl}/crm_musteriler.php').replace(
-      queryParameters: q.isEmpty ? null : {'q': q},
-    );
+    final uri = Uri.parse('${session.baseUrl}/crm_musteriler.php').replace(queryParameters: q.isEmpty ? null : {'q': q});
     final res = await http.get(uri, headers: _headers(session.token));
     final body = jsonDecode(res.body) as Map<String, dynamic>;
-    if (res.statusCode >= 400 || body['ok'] != true) {
-      throw Exception(body['message'] ?? 'CRM müşterileri alınamadı');
-    }
+    if (res.statusCode >= 400 || body['ok'] != true) throw Exception(body['message'] ?? 'CRM müşterileri alınamadı');
     return (body['data'] as List<dynamic>? ?? []);
   }
 
@@ -211,9 +186,7 @@ class GooseApiClient {
       body: jsonEncode(payload),
     );
     final body = jsonDecode(res.body) as Map<String, dynamic>;
-    if (res.statusCode >= 400 || body['ok'] != true) {
-      throw Exception(body['message'] ?? 'Müşteri eklenemedi');
-    }
+    if (res.statusCode >= 400 || body['ok'] != true) throw Exception(body['message'] ?? 'Müşteri eklenemedi');
   }
 
   Future<Map<String, dynamic>> asistanSor(GooseSession session, String mesaj, {bool sesliMod = false}) async {
@@ -223,9 +196,7 @@ class GooseApiClient {
       body: jsonEncode({'mesaj': mesaj, 'sesli_mod': sesliMod}),
     );
     final body = jsonDecode(res.body) as Map<String, dynamic>;
-    if (res.statusCode >= 400 || body['ok'] != true) {
-      throw Exception(body['message'] ?? 'Asistan yanıt veremedi');
-    }
+    if (res.statusCode >= 400 || body['ok'] != true) throw Exception(body['message'] ?? 'Asistan yanıt veremedi');
     return body;
   }
 }
