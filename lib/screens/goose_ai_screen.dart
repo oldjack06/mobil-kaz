@@ -1,12 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
+import 'package:speech_to_text/speech_to_text.dart' as stt;
 import '../services/goose_api_client.dart';
 
 class GooseAiScreen extends StatefulWidget {
   final GooseSession session;
   final GooseApiClient client;
+  final String? initialPrompt;
 
-  const GooseAiScreen({super.key, required this.session, required this.client});
+  const GooseAiScreen({
+    super.key,
+    required this.session,
+    required this.client,
+    this.initialPrompt,
+  });
 
   @override
   State<GooseAiScreen> createState() => _GooseAiScreenState();
@@ -15,35 +22,109 @@ class GooseAiScreen extends StatefulWidget {
 class _GooseAiScreenState extends State<GooseAiScreen> {
   final TextEditingController _ctrl = TextEditingController();
   final FlutterTts _tts = FlutterTts();
+  final stt.SpeechToText _speech = stt.SpeechToText();
+
   final List<_ChatMsg> _msgs = [
     const _ChatMsg(
       isUser: false,
-      text: 'Merhaba! Çiftlik özeti, kuluçka raporu, siparişler, pazaryeri veya CRM için soru sorabilirsin.',
-      spoken: 'Merhaba! Çiftlik özeti, kuluçka raporu, siparişler, pazaryeri veya CRM için soru sorabilirsin.',
+      text: 'Merhaba! Çiftlik özeti, kuluçka raporu, siparişler, pazaryeri, kaynaklar veya CRM için sesli ya da yazılı soru sorabilirsin.',
+      spoken: 'Merhaba! Çiftlik özeti, kuluçka raporu, siparişler, pazaryeri, kaynaklar veya CRM için soru sorabilirsin.',
     ),
   ];
+
   bool _loading = false;
   bool _ttsEnabled = true;
+  bool _listening = false;
+  String? _statusMsg;
 
   @override
   void initState() {
     super.initState();
     _initTts();
+    final p = widget.initialPrompt?.trim();
+    if (p != null && p.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _send(p));
+    }
   }
 
   Future<void> _initTts() async {
     try {
       await _tts.setLanguage('tr-TR');
       await _tts.setSpeechRate(0.5);
-    } catch (_) {}
+      _tts.setErrorHandler((msg) {
+        if (mounted) setState(() => _statusMsg = 'Sesli okuma hatası: $msg');
+      });
+    } catch (e) {
+      if (mounted) setState(() => _statusMsg = 'TTS başlatılamadı: $e');
+    }
   }
 
   Future<void> _speak(String text) async {
-    if (!_ttsEnabled || text.trim().isEmpty) return;
+    if (text.trim().isEmpty) return;
     try {
+      await _speech.stop();
       await _tts.stop();
-      await _tts.speak(text);
-    } catch (_) {}
+      final res = await _tts.speak(text);
+      if (res != 1 && mounted) {
+        setState(() => _statusMsg = 'Cihazda Türkçe TTS motoru yanıt vermedi.');
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _statusMsg = 'Dinle hatası: $e');
+      }
+    }
+  }
+
+  Future<void> _toggleListen() async {
+    if (_listening) {
+      await _speech.stop();
+      setState(() => _listening = false);
+      return;
+    }
+
+    await _tts.stop();
+    final available = await _speech.initialize(
+      onError: (err) {
+        if (mounted) {
+          setState(() {
+            _listening = false;
+            _statusMsg = 'Mikrofon hatası: ${err.errorMsg}';
+          });
+        }
+      },
+      onStatus: (st) {
+        if (st == 'done' || st == 'notListening') {
+          if (mounted) setState(() => _listening = false);
+        }
+      },
+    );
+
+    if (!available) {
+      if (mounted) {
+        setState(() => _statusMsg = 'Bu cihazda ses tanıma (Speech-to-Text) kullanılamıyor.');
+      }
+      return;
+    }
+
+    setState(() {
+      _listening = true;
+      _statusMsg = 'Dinleniyor (tr_TR)...';
+    });
+
+    await _speech.listen(
+      localeId: 'tr_TR',
+      onResult: (res) {
+        _ctrl.text = res.recognizedWords;
+        _ctrl.selection = TextSelection.fromPosition(TextPosition(offset: _ctrl.text.length));
+        if (res.finalResult && res.recognizedWords.trim().isNotEmpty) {
+          setState(() {
+            _listening = false;
+            _statusMsg = null;
+          });
+          _send(res.recognizedWords);
+        }
+      },
+    );
   }
 
   String _stripHtml(String html) {
@@ -61,6 +142,7 @@ class _GooseAiScreenState extends State<GooseAiScreen> {
     setState(() {
       _msgs.add(_ChatMsg(isUser: true, text: q, spoken: q));
       _loading = true;
+      _statusMsg = null;
     });
     _ctrl.clear();
 
@@ -73,7 +155,9 @@ class _GooseAiScreenState extends State<GooseAiScreen> {
       setState(() {
         _msgs.add(_ChatMsg(isUser: false, text: cleanText, spoken: spoken));
       });
-      await _speak(spoken);
+      if (_ttsEnabled) {
+        await _speak(spoken);
+      }
     } catch (e) {
       setState(() {
         _msgs.add(_ChatMsg(isUser: false, text: 'Hata: $e', spoken: 'Asistan hatası oluştu.'));
@@ -85,6 +169,7 @@ class _GooseAiScreenState extends State<GooseAiScreen> {
 
   @override
   void dispose() {
+    _speech.stop();
     _tts.stop();
     _ctrl.dispose();
     super.dispose();
@@ -112,7 +197,7 @@ class _GooseAiScreenState extends State<GooseAiScreen> {
               ),
               IconButton(
                 icon: Icon(_ttsEnabled ? Icons.volume_up : Icons.volume_off),
-                tooltip: 'Sesli Yanıt',
+                tooltip: 'Otomatik Sesli Yanıt',
                 onPressed: () async {
                   setState(() => _ttsEnabled = !_ttsEnabled);
                   if (!_ttsEnabled) await _tts.stop();
@@ -121,6 +206,13 @@ class _GooseAiScreenState extends State<GooseAiScreen> {
             ],
           ),
         ),
+        if (_statusMsg != null)
+          Container(
+            width: double.infinity,
+            color: const Color(0xFFFEF3C7),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: Text(_statusMsg!, style: const TextStyle(fontSize: 12)),
+          ),
         SizedBox(
           height: 44,
           child: ListView.separated(
@@ -181,13 +273,19 @@ class _GooseAiScreenState extends State<GooseAiScreen> {
             padding: const EdgeInsets.all(8),
             child: Row(
               children: [
+                IconButton.filledTonal(
+                  onPressed: _loading ? null : _toggleListen,
+                  icon: Icon(_listening ? Icons.mic : Icons.mic_none),
+                  tooltip: 'Sesli Komut',
+                ),
+                const SizedBox(width: 6),
                 Expanded(
                   child: TextField(
                     controller: _ctrl,
                     textInputAction: TextInputAction.send,
                     onSubmitted: _send,
                     decoration: const InputDecoration(
-                      hintText: 'Komut veya soru yazın...',
+                      hintText: 'Komut yazın veya mikrofona basın...',
                       border: OutlineInputBorder(),
                       isDense: true,
                     ),

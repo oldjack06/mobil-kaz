@@ -132,6 +132,30 @@ class GooseApiClient {
     return (body['data']?['aktif_rol'] ?? hedefRol).toString();
   }
 
+  Future<Map<String, dynamic>> dashboardGetir(GooseSession session) async {
+    final res = await http.get(
+      Uri.parse('${session.baseUrl}/dashboard.php'),
+      headers: _headers(session.token),
+    );
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    if (res.statusCode >= 400 || body['ok'] != true) {
+      throw Exception(body['message'] ?? 'Dashboard verisi alınamadı');
+    }
+    return (body['data'] as Map<String, dynamic>? ?? {});
+  }
+
+  Future<List<dynamic>> kaynaklarGetir(GooseSession session, {String q = ''}) async {
+    final uri = Uri.parse('${session.baseUrl}/kaynaklar.php').replace(
+      queryParameters: q.isEmpty ? null : {'q': q},
+    );
+    final res = await http.get(uri, headers: _headers(session.token));
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    if (res.statusCode >= 400 || body['ok'] != true) {
+      throw Exception(body['message'] ?? 'Kaynaklar alınamadı');
+    }
+    return (body['data']?['kaynaklar'] as List<dynamic>? ?? []);
+  }
+
   Future<Map<String, dynamic>> pazaryeriGetir(GooseSession session, {String q = ''}) async {
     final uri = Uri.parse('${session.baseUrl}/pazaryeri.php').replace(
       queryParameters: q.isEmpty ? null : {'q': q},

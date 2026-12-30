@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../services/goose_api_client.dart';
 import 'goose_ai_screen.dart';
 import 'goose_crm_screen.dart';
+import 'goose_dashboard_screen.dart';
+import 'goose_kaynaklar_screen.dart';
 import 'goose_mesajlar_screen.dart';
 import 'goose_pazaryeri_screen.dart';
 
@@ -26,6 +28,8 @@ class GooseShellScreen extends StatefulWidget {
 class _GooseShellScreenState extends State<GooseShellScreen> {
   late GooseSession _session;
   int _index = 0;
+  String? _pendingAiPrompt;
+  int _aiNonce = 0;
 
   @override
   void initState() {
@@ -42,24 +46,89 @@ class _GooseShellScreenState extends State<GooseShellScreen> {
     });
   }
 
+  void _openAiWithPrompt(String prompt, List<_NavTab> tabs) {
+    final aiIdx = tabs.indexWhere((t) => t.label == 'AI Asistan');
+    setState(() {
+      _pendingAiPrompt = prompt;
+      _aiNonce++;
+      if (aiIdx >= 0) _index = aiIdx;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final tabs = <_NavTab>[];
-    if (_session.ciftlikYetkisi && widget.ciftlikHome != null) {
-      tabs.add(_NavTab('Çiftlik', Icons.egg_alt, widget.ciftlikHome!));
-    }
-    tabs.add(_NavTab('Pazaryeri', Icons.storefront, GoosePazaryeriScreen(session: _session, client: widget.client)));
+
     if (_session.ciftlikYetkisi) {
-      tabs.add(_NavTab('CRM', Icons.people, GooseCrmScreen(session: _session, client: widget.client)));
+      tabs.add(
+        _NavTab(
+          'Dashboard',
+          Icons.dashboard,
+          GooseDashboardScreen(
+            session: _session,
+            client: widget.client,
+            onAskAi: (p) => _openAiWithPrompt(p, tabs),
+          ),
+        ),
+      );
     }
-    tabs.add(_NavTab('Mesajlar', Icons.chat, GooseMesajlarScreen(session: _session, client: widget.client)));
-    tabs.add(_NavTab('AI Asistan', Icons.smart_toy, GooseAiScreen(session: _session, client: widget.client)));
+
+    tabs.add(
+      _NavTab(
+        'Pazaryeri',
+        Icons.storefront,
+        GoosePazaryeriScreen(session: _session, client: widget.client),
+      ),
+    );
+
+    tabs.add(
+      _NavTab(
+        'Kaynaklar',
+        Icons.menu_book,
+        GooseKaynaklarScreen(
+          session: _session,
+          client: widget.client,
+          onAskAi: (p) => _openAiWithPrompt(p, tabs),
+        ),
+      ),
+    );
+
+    if (_session.ciftlikYetkisi) {
+      tabs.add(
+        _NavTab(
+          'CRM',
+          Icons.people,
+          GooseCrmScreen(session: _session, client: widget.client),
+        ),
+      );
+    }
+
+    tabs.add(
+      _NavTab(
+        'Mesajlar',
+        Icons.chat,
+        GooseMesajlarScreen(session: _session, client: widget.client),
+      ),
+    );
+
+    tabs.add(
+      _NavTab(
+        'AI Asistan',
+        Icons.smart_toy,
+        GooseAiScreen(
+          key: ValueKey('ai_$_aiNonce'),
+          session: _session,
+          client: widget.client,
+          initialPrompt: _pendingAiPrompt,
+        ),
+      ),
+    );
 
     final safeIdx = _index >= tabs.length ? 0 : _index;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('goose • ${_session.ciftlikAdi}'),
+        title: Text('${_session.ciftlikAdi}'),
         actions: [
           if (_session.roller.length > 1)
             PopupMenuButton<String>(
@@ -67,7 +136,8 @@ class _GooseShellScreenState extends State<GooseShellScreen> {
               tooltip: 'Rol Değiştir',
               onSelected: _rolSec,
               itemBuilder: (_) => _session.roller
-                  .map((r) => PopupMenuItem(value: r, child: Text('Rol: $r${r == _session.aktifRol ? ' ✓' : ''}'))).toList(),
+                  .map((r) => PopupMenuItem(value: r, child: Text('Rol: $r${r == _session.aktifRol ? ' ✓' : ''}')))
+                  .toList(),
             ),
           if (widget.onLogout != null)
             IconButton(icon: const Icon(Icons.logout), onPressed: widget.onLogout),
