@@ -57,8 +57,8 @@ class _GooseCiftligimScreenState extends State<GooseCiftligimScreen> {
     _load();
   }
 
-  List> _asMapList(List<dynamic> raw) {
-    final out = >[];
+  List<Map<String, dynamic>> _asMapList(List<dynamic> raw) {
+    final out = <Map<String, dynamic>>[];
     for (final item in raw) {
       if (item is Map<String, dynamic>) {
         out.add(item);
