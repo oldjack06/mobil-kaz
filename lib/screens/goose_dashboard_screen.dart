@@ -5,12 +5,18 @@ class GooseDashboardScreen extends StatefulWidget {
   final GooseSession session;
   final GooseApiClient client;
   final void Function(int tabIndex, {String? ciftlikModul})? onNavigateTab;
+  final VoidCallback? onAskAi;
+  final VoidCallback? onOpenCrm;
+  final VoidCallback? onOpenPazaryeri;
 
   const GooseDashboardScreen({
     super.key,
     required this.session,
     required this.client,
     this.onNavigateTab,
+    this.onAskAi,
+    this.onOpenCrm,
+    this.onOpenPazaryeri,
   });
 
   @override
@@ -182,7 +188,7 @@ class _GooseDashboardScreenState extends State<GooseDashboardScreen> {
           GridView.count(
             crossAxisCount: 2,
             shrinkWrap: true,
-            physics: const NeverScrollableScrollablePhysics(),
+            physics: const NeverScrollableScrollPhysics(),
             mainAxisSpacing: 8,
             crossAxisSpacing: 8,
             childAspectRatio: 1.75,
@@ -332,7 +338,7 @@ class _GooseDashboardScreenState extends State<GooseDashboardScreen> {
           GridView.count(
             crossAxisCount: 2,
             shrinkWrap: true,
-            physics: const NeverScrollableScrollablePhysics(),
+            physics: const NeverScrollableScrollPhysics(),
             mainAxisSpacing: 8,
             crossAxisSpacing: 8,
             childAspectRatio: 1.55,
@@ -534,7 +540,7 @@ class _IklimHeroCard extends StatelessWidget {
           GridView.count(
             crossAxisCount: 2,
             shrinkWrap: true,
-            physics: const NeverScrollableScrollablePhysics(),
+            physics: const NeverScrollableScrollPhysics(),
             mainAxisSpacing: 8,
             crossAxisSpacing: 8,
             childAspectRatio: 2.3,
