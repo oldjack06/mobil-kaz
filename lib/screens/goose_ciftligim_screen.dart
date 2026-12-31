@@ -19,9 +19,9 @@ class GooseCiftligimScreen extends StatefulWidget {
 
 class _GooseCiftligimScreenState extends State<GooseCiftligimScreen> {
   late String _modul;
-  List<dynamic> _kayitlar = >[];
-  List<dynamic> _suruListesi = >[];
-  final List<dynamic> _makineler = >[
+  List<dynamic> _kayitlar =[];
+  List<dynamic> _suruListesi =[];
+  final List<dynamic> _makineler =[
     <String, dynamic>{
       'ad': 'Kuluçka Makinesi #1',
       'kapasite': 300,
