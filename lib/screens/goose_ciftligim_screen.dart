@@ -336,9 +336,9 @@ class _GooseCiftligimScreenState extends State<GooseCiftligimScreen> {
 
   Widget _buildRasyonRehberi() {
     const planlar = <List<String>>[
-      <String>['0–21 Gün (Palaz Başlangıç)', '%20–22 HP', 'Ezilmiş mısır/buğday + vitamin/elektrolit + taze ince kıyım yonca.'],
-      <String>['21–60 Gün (Büyütme & Mera)', '%16–18 HP', 'Tahıl/kepek karışımı + probiyotik + serbest grit & kalsiyum.'],
-      <String>['Damızlık Yumurtlama Dönemi', '%16–18 HP', '13–14 sa aydınlatma + kabuk/kireçtaşı + A-D3-E takviyesi.'],
+      <String>['0-21 Gun (Palaz Baslangic)', '%20-22 HP', 'Ezilmis misir/bugday + vitamin/elektrolit + taze ince kiyim yonca.'],
+      <String>['21-60 Gun (Buyutme & Mera)', '%16-18 HP', 'Tahil/kepek karisimi + probiyotik + serbest grit & kalsiyum.'],
+      <String>['Damizlik Yumurtlama Donemi', '%16-18 HP', '13-14 sa aydinlatma + kabuk/kirectasi + A-D3-E takviyesi.'],
     ];
     return ListView(
       padding: const EdgeInsets.all(12),
@@ -347,13 +347,13 @@ class _GooseCiftligimScreenState extends State<GooseCiftligimScreen> {
           child: Padding(
             padding: EdgeInsets.all(12),
             child: Text(
-              '1–60 Gün Rasyon & Takviye Rehberi',
+              '1-60 Gun Rasyon & Takviye Rehberi',
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
           ),
         ),
-        ...planlar.map(
-          (p) => Card(
+        for (final p in planlar)
+          Card(
             margin: const EdgeInsets.only(top: 8),
             child: ListTile(
               title: Text(p[0], style: const TextStyle(fontWeight: FontWeight.bold)),
@@ -361,27 +361,73 @@ class _GooseCiftligimScreenState extends State<GooseCiftligimScreen> {
               trailing: Chip(label: Text(p[1])),
             ),
           ),
-        ),
       ],
     );
   }
 
   Widget _buildDataTable() {
     if (_kayitlar.isEmpty) {
-      return const Center(child: Text('Bu modülde kayıt bulunamadı.'));
+      return const Center(child: Text('Bu modulde kayit bulunamadi.'));
     }
 
-    final List<String> columns;
-    if (_modul == 'yem_stok') {
-      columns = <String>['Kalem', 'Marka', 'Kategori', 'Miktar', 'Birim Fiyat'];
-    } else if (_modul == 'asi') {
-      columns = <String>['Sürü', 'Aşı / Tür', 'Tarih', 'Durum'];
-    } else if (_modul == 'kulucka') {
-      columns = <String>['Parti', 'Irk/Kümes', 'Yumurta', 'Döllü', 'Sağlıklı', 'Aşama'];
-    } else if (_modul == 'rapor') {
-      columns = <String>['Tarih', 'Yumurta', 'Yem (kg)', 'Fire'];
-    } else {
-      columns = <String>['Sürü Adı', 'Irk', 'Mevcut', 'Dişi', 'Erkek', 'Alış'];
+    final columns = <String>[
+      if (_modul == 'yem_stok') ...<String>['Kalem', 'Marka', 'Kategori', 'Miktar', 'Birim Fiyat']
+      else if (_modul == 'asi') ...<String>['Suru', 'Asi / Tur', 'Tarih', 'Durum']
+      else if (_modul == 'kulucka') ...<String>['Parti', 'Irk/Kumes', 'Yumurta', 'Dollu', 'Saglikli', 'Asama']
+      else if (_modul == 'rapor') ...<String>['Tarih', 'Yumurta', 'Yem (kg)', 'Fire']
+      else ...<String>['Suru Adi', 'Irk', 'Mevcut', 'Disi', 'Erkek', 'Alis'],
+    ];
+
+    final dataRows = <DataRow>[];
+    for (final r in _kayitlar) {
+      final List<DataCell> cells;
+      if (_modul == 'yem_stok') {
+        cells = <DataCell>[
+          DataCell(Text((r['ad'] ?? '').toString())),
+          DataCell(Text((r['marka'] ?? '-').toString())),
+          DataCell(Text((r['kategori'] ?? '-').toString())),
+          DataCell(Text(' ')),
+          DataCell(Text(' TL')),
+        ];
+      } else if (_modul == 'asi') {
+        cells = <DataCell>[
+          DataCell(Text((r['suru_adi'] ?? '-').toString())),
+          DataCell(Text((r['asi_adi'] ?? r['uygulama_turu'] ?? '-').toString())),
+          DataCell(Text((r['tarih'] ?? '-').toString())),
+          DataCell(Text((r['durum'] ?? '-').toString())),
+        ];
+      } else if (_modul == 'kulucka') {
+        cells = <DataCell>[
+          DataCell(Text((r['parti_kodu'] ?? '-').toString())),
+          DataCell(Text((r['irk'] ?? '-').toString())),
+          DataCell(Text('')),
+          DataCell(Text('')),
+          DataCell(Text('')),
+          DataCell(Text('/6')),
+        ];
+      } else if (_modul == 'rapor') {
+        cells = <DataCell>[
+          DataCell(Text((r['tarih'] ?? '-').toString())),
+          DataCell(Text('')),
+          DataCell(Text('')),
+          DataCell(Text('')),
+        ];
+      } else {
+        cells = <DataCell>[
+          DataCell(Text((r['suru_adi'] ?? r['ad'] ?? '-').toString())),
+          DataCell(Text((r['irk'] ?? '-').toString())),
+          DataCell(Text('')),
+          DataCell(Text('')),
+          DataCell(Text('')),
+          DataCell(Text((r['alis_tarihi'] ?? '-').toString())),
+        ];
+      }
+      dataRows.add(
+        DataRow(
+          onSelectChanged: _modul == 'kulucka' ? (_) => _kuluckaDetaySheet(r) : null,
+          cells: cells,
+        ),
+      );
     }
 
     return SingleChildScrollView(
@@ -391,60 +437,14 @@ class _GooseCiftligimScreenState extends State<GooseCiftligimScreen> {
         padding: const EdgeInsets.all(12),
         child: DataTable(
           headingRowColor: WidgetStateProperty.all(const Color(0xFFDCFCE7)),
-          columns: columns.map((c) => DataColumn(label: Text(c, style: const TextStyle(fontWeight: FontWeight.bold)))).toList(),
-          rows: _kayitlar.map((r) {
-            final List<DataCell> cells;
-            if (_modul == 'yem_stok') {
-              cells = <DataCell>[
-                DataCell(Text((r['ad'] ?? '').toString())),
-                DataCell(Text((r['marka'] ?? '-').toString())),
-                DataCell(Text((r['kategori'] ?? '-').toString())),
-                DataCell(Text('${r['miktar_kg'] ?? 0} ${r['birim'] ?? 'kg'}')),
-                DataCell(Text('${r['birim_fiyat'] ?? '-'} ₺')),
-              ];
-            } else if (_modul == 'asi') {
-              cells = <DataCell>[
-                DataCell(Text((r['suru_adi'] ?? '-').toString())),
-                DataCell(Text((r['asi_adi'] ?? r['uygulama_turu'] ?? '-').toString())),
-                DataCell(Text((r['tarih'] ?? '-').toString())),
-                DataCell(Text((r['durum'] ?? '-').toString())),
-              ];
-            } else if (_modul == 'kulucka') {
-              cells = <DataCell>[
-                DataCell(Text((r['parti_kodu'] ?? '-').toString())),
-                DataCell(Text((r['irk'] ?? '-').toString())),
-                DataCell(Text('${r['yumurta_sayisi'] ?? 0}')),
-                DataCell(Text('${r['dollu_yumurta'] ?? 0}')),
-                DataCell(Text('${r['saglikli_civciv'] ?? 0}')),
-                DataCell(Text('${r['aktif_asama'] ?? 1}/6')),
-              ];
-            } else if (_modul == 'rapor') {
-              cells = <DataCell>[
-                DataCell(Text((r['tarih'] ?? '-').toString())),
-                DataCell(Text('${r['yumurta'] ?? 0}')),
-                DataCell(Text('${r['yem_kg'] ?? 0}')),
-                DataCell(Text('${r['fire'] ?? 0}')),
-              ];
-            } else {
-              cells = <DataCell>[
-                DataCell(Text((r['suru_adi'] ?? r['ad'] ?? '-').toString())),
-                DataCell(Text((r['irk'] ?? '-').toString())),
-                DataCell(Text('${r['mevcut_sayi'] ?? 0}')),
-                DataCell(Text('${r['disi_sayisi'] ?? '-'}')),
-                DataCell(Text('${r['erkek_sayisi'] ?? '-'}')),
-                DataCell(Text((r['alis_tarihi'] ?? '-').toString())),
-              ];
-            }
-            return DataRow(
-              onSelectChanged: _modul == 'kulucka' ? (_) => _kuluckaDetaySheet(r) : null,
-              cells: cells,
-            );
-          }).toList(),
+          columns: columns
+              .map((c) => DataColumn(label: Text(c, style: const TextStyle(fontWeight: FontWeight.bold))))
+              .toList(),
+          rows: dataRows,
         ),
       ),
     );
   }
-
   @override
   Widget build(BuildContext context) {
     final toplamKayit = _kayitlar.length;
