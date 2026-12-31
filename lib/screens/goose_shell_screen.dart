@@ -251,9 +251,9 @@ class _GooseShellScreenState extends State<GooseShellScreen> {
                   ],
                 ),
               ),
-              const Padding(
+              Padding(
                 padding: EdgeInsets.all(12),
-                child: Text('Sürüm: $appVersion', style: TextStyle(color: Colors.white54, fontSize: 12)),
+                child: Text('Sürüm: \', style: TextStyle(color: Colors.white54, fontSize: 12)),
               ),
             ],
           ),
