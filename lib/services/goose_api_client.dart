@@ -346,4 +346,46 @@ class GooseApiClient {
     if (data is Map<String, dynamic>) return data;
     return <String, dynamic>{'ok': true};
   }
+
+  Future<List<dynamic>> crmBolumGetir(
+    GooseSession session,
+    String bolum,
+  ) async {
+    final uri = Uri.parse('/crm_muhasebe.php').replace(
+      queryParameters: <String, String>{'bolum': bolum},
+    );
+    final res = await http.get(uri, headers: _headers(session.token));
+    final decoded = jsonDecode(res.body);
+    if (res.statusCode >= 400 || decoded is! Map<String, dynamic> || decoded['ok'] != true) {
+      final msg = decoded is Map ? (decoded['message'] ?? 'CRM bolumu alinamadi.') : 'CRM bolumu alinamadi.';
+      throw Exception(msg.toString());
+    }
+    final data = decoded['data'];
+    if (data is Map<String, dynamic> && data['kayitlar'] is List<dynamic>) {
+      return data['kayitlar'] as List<dynamic>;
+    }
+    if (data is List<dynamic>) return data;
+    return <dynamic>[];
+  }
+
+  Future<Map<String, dynamic>> crmCariDetayGetir(
+    GooseSession session,
+    int cariId,
+  ) async {
+    final uri = Uri.parse('/crm_muhasebe.php').replace(
+      queryParameters: <String, String>{
+        'bolum': 'cari_detay',
+        'cari_id': cariId.toString(),
+      },
+    );
+    final res = await http.get(uri, headers: _headers(session.token));
+    final decoded = jsonDecode(res.body);
+    if (res.statusCode >= 400 || decoded is! Map<String, dynamic> || decoded['ok'] != true) {
+      final msg = decoded is Map ? (decoded['message'] ?? 'Cari detayi alinamadi.') : 'Cari detayi alinamadi.';
+      throw Exception(msg.toString());
+    }
+    final data = decoded['data'];
+    if (data is Map<String, dynamic>) return data;
+    return <String, dynamic>{};
+  }
 }

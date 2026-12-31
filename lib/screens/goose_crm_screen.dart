@@ -310,7 +310,7 @@ class _GooseCrmScreenState extends State<GooseCrmScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final rows = _kayitlar.whereType>().toList();
+    final rows = _kayitlar.whereType<Map<String, dynamic>>().toList();
 
     return Column(
       children: [
