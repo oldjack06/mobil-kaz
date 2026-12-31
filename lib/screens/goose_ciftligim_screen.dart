@@ -19,9 +19,9 @@ class GooseCiftligimScreen extends StatefulWidget {
 
 class _GooseCiftligimScreenState extends State<GooseCiftligimScreen> {
   late String _modul;
-  List> _kayitlar = >[];
-  List> _suruListesi = >[];
-  final List> _makineler = >[
+  List<dynamic> _kayitlar = >[];
+  List<dynamic> _suruListesi = >[];
+  final List<dynamic> _makineler = >[
     <String, dynamic>{
       'ad': 'Kuluçka Makinesi #1',
       'kapasite': 300,
@@ -380,7 +380,7 @@ class _GooseCiftligimScreenState extends State<GooseCiftligimScreen> {
 
     final dataRows = <DataRow>[];
     for (final r in _kayitlar) {
-      final List<DataCell> cells;
+      final cells = <DataCell>[];
       if (_modul == 'yem_stok') {
         cells = <DataCell>[
           DataCell(Text((r['ad'] ?? '').toString())),
