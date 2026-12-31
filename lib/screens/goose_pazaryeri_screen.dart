@@ -4,7 +4,6 @@ import '../services/goose_api_client.dart';
 class GoosePazaryeriScreen extends StatefulWidget {
   final GooseSession session;
   final GooseApiClient client;
-
   const GoosePazaryeriScreen({super.key, required this.session, required this.client});
 
   @override
@@ -12,11 +11,11 @@ class GoosePazaryeriScreen extends StatefulWidget {
 }
 
 class _GoosePazaryeriScreenState extends State<GoosePazaryeriScreen> {
-  final TextEditingController _qCtrl = TextEditingController();
+  final _qCtrl = TextEditingController();
+  String _gorunum = 'ilanlar';
   List<dynamic> _ilanlar = [];
   List<dynamic> _siparisler = [];
   bool _loading = true;
-  String? _error;
 
   @override
   void initState() {
@@ -25,104 +24,85 @@ class _GoosePazaryeriScreenState extends State<GoosePazaryeriScreen> {
   }
 
   Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+    setState(() => _loading = true);
     try {
       final data = await widget.client.pazaryeriGetir(widget.session, q: _qCtrl.text.trim());
       setState(() {
         _ilanlar = (data['ilanlar'] as List<dynamic>? ?? []);
         _siparisler = (data['siparisler'] as List<dynamic>? ?? []);
       });
-    } catch (e) {
-      setState(() => _error = e.toString());
     } finally {
       if (mounted) setState(() => _loading = false);
     }
   }
 
+  void _ilanDetayAc(Map<String, dynamic> it) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text((it['baslik'] ?? 'Ilan').toString(), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 6),
+            Text('Fiyat: ${it['birim_fiyat'] ?? '0'} ₺ / ${it['birim'] ?? 'Adet'} • Stok: ${it['stok_miktari'] ?? '-'}'),
+            const SizedBox(height: 8),
+            Text((it['aciklama'] ?? '').toString()),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 2,
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _qCtrl,
-                    onSubmitted: (_) => _load(),
-                    decoration: const InputDecoration(
-                      hintText: 'İlan, ırk veya bölge ara...',
-                      prefixIcon: Icon(Icons.search),
-                      border: OutlineInputBorder(),
-                      isDense: true,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                FilledButton(onPressed: _load, child: const Text('Ara')),
-              ],
-            ),
-          ),
-          const TabBar(
-            tabs: [
-              Tab(text: 'İlanlar'),
-              Tab(text: 'Siparişlerim'),
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(8),
+          child: Row(
+            children: [
+              Expanded(child: TextField(controller: _qCtrl, decoration: const InputDecoration(hintText: 'Ilan ara...', isDense: true, border: OutlineInputBorder()))),
+              const SizedBox(width: 8),
+              FilledButton(onPressed: _load, child: const Text('Ara')),
             ],
           ),
-          if (_loading) const LinearProgressIndicator(),
-          if (_error != null)
-            Padding(padding: const EdgeInsets.all(12), child: Text(_error!, style: const TextStyle(color: Colors.red))),
-          Expanded(
-            child: TabBarView(
-              children: [
-                RefreshIndicator(
-                  onRefresh: _load,
-                  child: ListView.builder(
-                    itemCount: _ilanlar.length,
-                    itemBuilder: (_, i) {
-                      final it = _ilanlar[i] as Map<String, dynamic>;
-                      return Card(
-                        margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                        child: ListTile(
-                          title: Text((it['baslik'] ?? 'İlan').toString(), style: const TextStyle(fontWeight: FontWeight.bold)),
-                          subtitle: Text('${it['ilan_no'] ?? ''} • Stok: ${it['stok_miktari'] ?? '-'} • ${it['teslimat_bolgesi'] ?? ''}'),
-                          trailing: Text('${it['birim_fiyat'] ?? '0'} ₺ / ${it['birim'] ?? 'Adet'}',
-                              style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF15803D))),
-                        ),
-                      );
-                    },
-                  ),
+        ),
+        Wrap(
+          spacing: 6,
+          children: [
+            ChoiceChip(label: const Text('Pazaryeri Ilanlari'), selected: _gorunum == 'ilanlar', onSelected: (_) => setState(() => _gorunum = 'ilanlar')),
+            ChoiceChip(label: const Text('Siparisler'), selected: _gorunum == 'siparisler', onSelected: (_) => setState(() => _gorunum = 'siparisler')),
+            ChoiceChip(label: const Text('Ilan Yonetimi'), selected: _gorunum == 'yonetim', onSelected: (_) => setState(() => _gorunum = 'yonetim')),
+          ],
+        ),
+        if (_loading) const LinearProgressIndicator(),
+        Expanded(
+          child: _gorunum == 'siparisler'
+              ? ListView.builder(
+                  itemCount: _siparisler.length,
+                  itemBuilder: (_, i) {
+                    final sp = _siparisler[i] as Map<String, dynamic>;
+                    return ListTile(title: Text((sp['urun_baslik'] ?? 'Siparis').toString()), subtitle: Text('${sp['siparis_no'] ?? ''} • ${sp['durum'] ?? ''}'));
+                  },
+                )
+              : ListView.builder(
+                  itemCount: _ilanlar.length,
+                  itemBuilder: (_, i) {
+                    final it = _ilanlar[i] as Map<String, dynamic>;
+                    return ListTile(
+                      title: Text((it['baslik'] ?? 'Ilan').toString()),
+                      subtitle: Text('${it['teslimat_bolgesi'] ?? ''} • Stok: ${it['stok_miktari'] ?? '-'}'),
+                      trailing: Text('${it['birim_fiyat'] ?? '0'} ₺'),
+                      onTap: () => _ilanDetayAc(it),
+                    );
+                  },
                 ),
-                RefreshIndicator(
-                  onRefresh: _load,
-                  child: _siparisler.isEmpty
-                      ? const Center(child: Text('Henüz sipariş bulunmuyor.'))
-                      : ListView.builder(
-                          itemCount: _siparisler.length,
-                          itemBuilder: (_, i) {
-                            final sp = _siparisler[i] as Map<String, dynamic>;
-                            return Card(
-                              margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                              child: ListTile(
-                                title: Text((sp['urun_baslik'] ?? sp['urun_adi'] ?? 'Sipariş').toString()),
-                                subtitle: Text('${sp['siparis_no'] ?? ''} • Durum: ${sp['durum'] ?? '-'}'),
-                                trailing: Text('${sp['toplam_tutar'] ?? sp['tutar'] ?? '0'} ₺'),
-                              ),
-                            );
-                          },
-                        ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

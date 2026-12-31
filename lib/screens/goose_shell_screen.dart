@@ -93,7 +93,7 @@ class _GooseShellScreenState extends State<GooseShellScreen> {
         return _ProfilOzetView(session: _session, version: appVersion);
       case 'admin':
         if (!_session.isAdmin) {
-          return const Center(child: Text('Bu alana erişim yetkiniz yok (403).'));
+          return const Center(child: Text('Bu alana erisim yetkiniz yok (403).'));
         }
         return _AdminOzetView(session: _session);
       default:
@@ -128,7 +128,7 @@ class _GooseShellScreenState extends State<GooseShellScreen> {
   List<NavigationRailDestination> _railDestinations() {
     final items = <NavigationRailDestination>[
       const NavigationRailDestination(icon: Icon(Icons.dashboard), label: Text('Panel')),
-      const NavigationRailDestination(icon: Icon(Icons.agriculture), label: Text('Çiftliğim')),
+      const NavigationRailDestination(icon: Icon(Icons.agriculture), label: Text('Ciftligim')),
       const NavigationRailDestination(icon: Icon(Icons.account_balance_wallet), label: Text('CRM')),
       const NavigationRailDestination(icon: Icon(Icons.storefront), label: Text('Pazar')),
       const NavigationRailDestination(icon: Icon(Icons.chat), label: Text('Mesaj')),
@@ -221,12 +221,12 @@ class _GooseShellScreenState extends State<GooseShellScreen> {
                       collapsedIconColor: Colors.white70,
                       iconColor: Colors.amberAccent,
                       leading: const Icon(Icons.agriculture, color: Colors.white),
-                      title: const Text('Çiftliğim', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                      title: const Text('Ciftligim', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
                       children: [
-                        _subTile('Sürü & Günlük Yem/Takviye', () => setState(() { _ciftlikModul = 'suru'; _activeRoute = 'ciftligim'; })),
+                        _subTile('Suru & Gunluk Yem/Takviye', () => setState(() { _ciftlikModul = 'suru'; _activeRoute = 'ciftligim'; })),
                         _subTile('Yem & Takviye Stoku', () => setState(() { _ciftlikModul = 'yem_stok'; _activeRoute = 'ciftligim'; })),
-                        _subTile('Aşı & Sağlık Takibi', () => setState(() { _ciftlikModul = 'asi'; _activeRoute = 'ciftligim'; })),
-                        _subTile('Kuluçka Takibi', () => setState(() { _ciftlikModul = 'kulucka'; _activeRoute = 'ciftligim'; })),
+                        _subTile('Asi & Saglik Takibi', () => setState(() { _ciftlikModul = 'asi'; _activeRoute = 'ciftligim'; })),
+                        _subTile('Kulucka Takibi', () => setState(() { _ciftlikModul = 'kulucka'; _activeRoute = 'ciftligim'; })),
                         _subTile('Rapor Merkezi', () => setState(() { _ciftlikModul = 'rapor'; _activeRoute = 'ciftligim'; })),
                       ],
                     ),
@@ -236,10 +236,10 @@ class _GooseShellScreenState extends State<GooseShellScreen> {
                       leading: const Icon(Icons.account_balance_wallet, color: Colors.white),
                       title: const Text('CRM & Muhasebe', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
                       children: [
-                        _subTile('CRM Müşteri Yönetimi', () => setState(() { _crmBolum = 'cari_liste'; _activeRoute = 'crm'; })),
-                        _subTile('Fatura & Satış Kayıtları', () => setState(() { _crmBolum = 'faturalar'; _activeRoute = 'crm'; })),
-                        _subTile('Kasa & Banka Yönetimi', () => setState(() { _crmBolum = 'kasa_banka'; _activeRoute = 'crm'; })),
-                        _subTile('Çek / Senet & Vadeli Takip', () => setState(() { _crmBolum = 'cek_vadeli'; _activeRoute = 'crm'; })),
+                        _subTile('CRM Musteri Yonetimi', () => setState(() { _crmBolum = 'cari_liste'; _activeRoute = 'crm'; })),
+                        _subTile('Fatura & Satis Kayitlari', () => setState(() { _crmBolum = 'faturalar'; _activeRoute = 'crm'; })),
+                        _subTile('Kasa & Banka Yonetimi', () => setState(() { _crmBolum = 'kasa_banka'; _activeRoute = 'crm'; })),
+                        _subTile('Cek / Senet & Vadeli Takip', () => setState(() { _crmBolum = 'cek_vadeli'; _activeRoute = 'crm'; })),
                       ],
                     ),
                     _navTile(Icons.storefront, 'Kaz Pazaryeri', 'pazaryeri'),
@@ -251,9 +251,9 @@ class _GooseShellScreenState extends State<GooseShellScreen> {
                   ],
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: Text('Sürüm: $appVersion', style: const TextStyle(color: Colors.white54, fontSize: 12)),
+              const Padding(
+                padding: EdgeInsets.all(12),
+                child: Text('Surum: $appVersion', style: TextStyle(color: Colors.white54, fontSize: 12)),
               ),
             ],
           ),
@@ -334,7 +334,7 @@ class _ProfilOzetView extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text('Roller: ${session.roller.join(', ')}'),
-        Text('Konum Hazır: ${session.konumHazir ? 'Evet' : 'Hayır'} • Sürüm: $version'),
+        Text('Konum Hazir: ${session.konumHazir ? 'Evet' : 'Hayir'} • Surum: $version'),
       ],
     );
   }
@@ -348,12 +348,12 @@ class _AdminOzetView extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView(
       padding: const EdgeInsets.all(16),
-      children: [
-        const Card(
+      children: const [
+        Card(
           child: ListTile(
             leading: Icon(Icons.admin_panel_settings, color: Color(0xFF0F172A)),
-            title: Text('Admin Denetim Özeti', style: TextStyle(fontWeight: FontWeight.bold)),
-            subtitle: Text('Üye onayı, çoklu rol, ilan moderasyonu ve şikayetler /api/admin_ozet.php ile bağlanacak.'),
+            title: Text('Admin Denetim Ozeti', style: TextStyle(fontWeight: FontWeight.bold)),
+            subtitle: Text('Uye onayi, coklu rol, ilan moderasyonu ve sikayetler /api/admin_ozet.php ile baglanacak.'),
           ),
         ),
       ],
