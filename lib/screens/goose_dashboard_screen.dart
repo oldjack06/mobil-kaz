@@ -5,7 +5,7 @@ class GooseDashboardScreen extends StatefulWidget {
   final GooseSession session;
   final GooseApiClient client;
   final void Function(int tabIndex, {String? ciftlikModul})? onNavigateTab;
-  final VoidCallback? onAskAi;
+  final void Function(String)? onAskAi;
   final VoidCallback? onOpenCrm;
   final VoidCallback? onOpenPazaryeri;
 
@@ -80,9 +80,9 @@ class _GooseDashboardScreenState extends State<GooseDashboardScreen> {
     }
   }
 
-  List> _mapList(dynamic raw) {
-    if (raw is! List) return const >[];
-    return raw.map>((e) {
+  List<Map<String, dynamic>> _mapList(dynamic raw) {
+    if (raw is! List) return const <Map<String, dynamic>>[];
+    return raw.map<Map<String, dynamic>>((e) {
       if (e is Map<String, dynamic>) return e;
       if (e is Map) return e.map((k, v) => MapEntry(k.toString(), v));
       return <String, dynamic>{};
