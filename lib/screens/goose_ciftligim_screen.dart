@@ -19,24 +19,29 @@ class GooseCiftligimScreen extends StatefulWidget {
 
 class _GooseCiftligimScreenState extends State<GooseCiftligimScreen> {
   late String _modul;
-  List<dynamic> _kayitlar = [];
-  List> _suruListesi = [];
-  List> _makineler = [
-    {'ad': 'Kuluçka Makinesi #1', 'kapasite': 300, 'tip': 'Gelişim + Çıkım', 'durum': 'Aktif'},
+  List> _kayitlar = >[];
+  List> _suruListesi = >[];
+  final List> _makineler = >[
+    <String, dynamic>{
+      'ad': 'Kuluçka Makinesi #1',
+      'kapasite': 300,
+      'tip': 'Gelişim + Çıkım',
+      'durum': 'Aktif',
+    },
   ];
   bool _loading = true;
   String? _error;
 
-  static const _moduller = [
-    ('suru', 'Sürü & Yem'),
-    ('yem_stok', 'Yem Stoku'),
-    ('asi', 'Aşı Takibi'),
-    ('rasyon', 'Rasyon Rehberi'),
-    ('kulucka', 'Kuluçka'),
-    ('rapor', 'Rapor Merkezi'),
+  static const List<List<String>> _moduller = <List<String>>[
+    <String>['suru', 'Sürü & Yem'],
+    <String>['yem_stok', 'Yem Stoku'],
+    <String>['asi', 'Aşı Takibi'],
+    <String>['rasyon', 'Rasyon Rehberi'],
+    <String>['kulucka', 'Kuluçka'],
+    <String>['rapor', 'Rapor Merkezi'],
   ];
 
-  static const _kuluckaAsamalari = [
+  static const List<String> _kuluckaAsamalari = <String>[
     '1. Toplama & Seçim',
     '2. Ön Isıtma & Dezenfeksiyon',
     '3. Gelişim (1-24. Gün)',
@@ -50,6 +55,18 @@ class _GooseCiftligimScreenState extends State<GooseCiftligimScreen> {
     super.initState();
     _modul = widget.initialModul;
     _load();
+  }
+
+  List> _asMapList(List<dynamic> raw) {
+    final out = >[];
+    for (final item in raw) {
+      if (item is Map<String, dynamic>) {
+        out.add(item);
+      } else if (item is Map) {
+        out.add(item.map((k, v) => MapEntry(k.toString(), v)));
+      }
+    }
+    return out;
   }
 
   int _toInt(dynamic v) {
@@ -72,16 +89,17 @@ class _GooseCiftligimScreenState extends State<GooseCiftligimScreen> {
     try {
       final apiModul = _modul == 'rasyon' ? 'suru' : _modul;
       final list = await widget.client.ciftlikModulGetir(widget.session, apiModul);
+      final parsed = _asMapList(list);
       if (apiModul == 'suru') {
-        _suruListesi = list.whereType>().toList();
+        _suruListesi = parsed;
       } else if (_suruListesi.isEmpty) {
         try {
           final suruler = await widget.client.ciftlikModulGetir(widget.session, 'suru');
-          _suruListesi = suruler.whereType>().toList();
+          _suruListesi = _asMapList(suruler);
         } catch (_) {}
       }
       if (!mounted) return;
-      setState(() => _kayitlar = list);
+      setState(() => _kayitlar = parsed);
     } catch (e) {
       if (!mounted) return;
       setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
@@ -96,11 +114,11 @@ class _GooseCiftligimScreenState extends State<GooseCiftligimScreen> {
     final sayiCtrl = TextEditingController(text: '50');
     final ok = await showDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (ctx) => AlertDialog(
         title: const Text('Yeni Damızlık Grubu / Sürü Ekle'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
-          children: [
+          children: <Widget>[
             TextField(controller: adCtrl, decoration: const InputDecoration(labelText: 'Grup / Sürü Adı')),
             TextField(controller: irkCtrl, decoration: const InputDecoration(labelText: 'Irk / Kümes')),
             TextField(
@@ -110,14 +128,14 @@ class _GooseCiftligimScreenState extends State<GooseCiftligimScreen> {
             ),
           ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('İptal')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Kaydet')),
+        actions: <Widget>[
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('İptal')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Kaydet')),
         ],
       ),
     );
     if (ok == true && adCtrl.text.trim().isNotEmpty) {
-      await widget.client.ciftlikModulKaydet(widget.session, {
+      await widget.client.ciftlikModulKaydet(widget.session, <String, dynamic>{
         'islem': 'suru_ekle',
         'ad': adCtrl.text.trim(),
         'irk': irkCtrl.text.trim(),
@@ -136,22 +154,24 @@ class _GooseCiftligimScreenState extends State<GooseCiftligimScreen> {
 
     final ok = await showDialog<bool>(
       context: context,
-      builder: (_) => StatefulBuilder(
-        builder: (ctx, setLocal) => AlertDialog(
+      builder: (ctx) => StatefulBuilder(
+        builder: (innerCtx, setLocal) => AlertDialog(
           title: const Text('Günlük Yumurta, Yem & Fire Girişi'),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              children: [
+              children: <Widget>[
                 if (_suruListesi.isNotEmpty)
                   DropdownButtonFormField<int>(
-                    value: seciliSuruId,
+                    initialValue: seciliSuruId,
                     decoration: const InputDecoration(labelText: 'Sürü / Grup'),
                     items: _suruListesi
-                        .map((s) => DropdownMenuItem<int>(
-                              value: _toInt(s['id']),
-                              child: Text('${s['suru_adi'] ?? s['ad'] ?? 'Sürü'} (${_toInt(s['mevcut_sayi'])} baş)'),
-                            ))
+                        .map(
+                          (s) => DropdownMenuItem<int>(
+                            value: _toInt(s['id']),
+                            child: Text('${s['suru_adi'] ?? s['ad'] ?? 'Sürü'} (${_toInt(s['mevcut_sayi'])} baş)'),
+                          ),
+                        )
                         .toList(),
                     onChanged: (v) => setLocal(() => seciliSuruId = v),
                   ),
@@ -162,16 +182,16 @@ class _GooseCiftligimScreenState extends State<GooseCiftligimScreen> {
               ],
             ),
           ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('İptal')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Kaydet')),
+          actions: <Widget>[
+            TextButton(onPressed: () => Navigator.pop(innerCtx, false), child: const Text('İptal')),
+            FilledButton(onPressed: () => Navigator.pop(innerCtx, true), child: const Text('Kaydet')),
           ],
         ),
       ),
     );
 
     if (ok == true && (seciliSuruId ?? 0) > 0) {
-      await widget.client.ciftlikModulKaydet(widget.session, {
+      await widget.client.ciftlikModulKaydet(widget.session, <String, dynamic>{
         'islem': 'gunluk_veri_ekle',
         'suru_id': seciliSuruId,
         'yumurta_sayisi': _toInt(yumCtrl.text.trim()),
@@ -189,25 +209,25 @@ class _GooseCiftligimScreenState extends State<GooseCiftligimScreen> {
     final tipCtrl = TextEditingController(text: 'Otomatik Çevirmeli');
     final ok = await showDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (ctx) => AlertDialog(
         title: const Text('Yeni Kuluçka Makinesi Ekle'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
-          children: [
+          children: <Widget>[
             TextField(controller: adCtrl, decoration: const InputDecoration(labelText: 'Makine Adı')),
             TextField(controller: kapCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Kapasite (Yumurta)')),
             TextField(controller: tipCtrl, decoration: const InputDecoration(labelText: 'Tip')),
           ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('İptal')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Ekle')),
+        actions: <Widget>[
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('İptal')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Ekle')),
         ],
       ),
     );
     if (ok == true && adCtrl.text.trim().isNotEmpty) {
       setState(() {
-        _makineler.add({
+        _makineler.add(<String, dynamic>{
           'ad': adCtrl.text.trim(),
           'kapasite': _toInt(kapCtrl.text.trim()),
           'tip': tipCtrl.text.trim(),
@@ -220,12 +240,12 @@ class _GooseCiftligimScreenState extends State<GooseCiftligimScreen> {
   void _asiTakvimiBilgiSheet() {
     showModalBottomSheet(
       context: context,
-      builder: (_) => Padding(
+      builder: (ctx) => Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+          children: <Widget>[
             const Text('Standart Kaz Aşı & Sağlık Takvimi', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
             const SizedBox(height: 10),
             const Text('• 1–3. Gün: Elektrolit & Probiyotik destek'),
@@ -237,7 +257,7 @@ class _GooseCiftligimScreenState extends State<GooseCiftligimScreen> {
               width: double.infinity,
               child: FilledButton(
                 onPressed: () {
-                  Navigator.pop(context);
+                  Navigator.pop(ctx);
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(content: Text('Aşı takvimi taslağı sürüleriniz için hazırlandı.')),
                   );
@@ -262,12 +282,12 @@ class _GooseCiftligimScreenState extends State<GooseCiftligimScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      builder: (_) => Padding(
+      builder: (ctx) => Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+          children: <Widget>[
             Text('Parti: ${parti['parti_kodu'] ?? '-'}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 4),
             Text('${parti['irk'] ?? ''} • Grup: ${parti['anac_grubu'] ?? '-'} • Durum: ${parti['durum'] ?? '-'}'),
@@ -275,7 +295,7 @@ class _GooseCiftligimScreenState extends State<GooseCiftligimScreen> {
             Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: [
+              children: <Widget>[
                 _ChipStat('Toplanan', '$yum'),
                 _ChipStat('Makinede', '$mak'),
                 _ChipStat('Döllü', '$dol'),
@@ -292,7 +312,7 @@ class _GooseCiftligimScreenState extends State<GooseCiftligimScreen> {
               return Padding(
                 padding: const EdgeInsets.symmetric(vertical: 3),
                 child: Row(
-                  children: [
+                  children: <Widget>[
                     Icon(
                       done ? Icons.check_circle : Icons.radio_button_unchecked,
                       size: 18,
@@ -315,14 +335,14 @@ class _GooseCiftligimScreenState extends State<GooseCiftligimScreen> {
   }
 
   Widget _buildRasyonRehberi() {
-    const planlar = [
-      ('0–21 Gün (Palaz Başlangıç)', '%20–22 HP', 'Ezilmiş mısır/buğday + vitamin/elektrolit + taze ince kıyım yonca.'),
-      ('21–60 Gün (Büyütme & Mera)', '%16–18 HP', 'Tahıl/kepek karışımı + probiyotik + serbest grit & kalsiyum.'),
-      ('Damızlık Yumurtlama Dönemi', '%16–18 HP', '13–14 sa aydınlatma + kabuk/kireçtaşı + A-D3-E takviyesi.'),
+    const planlar = <List<String>>[
+      <String>['0–21 Gün (Palaz Başlangıç)', '%20–22 HP', 'Ezilmiş mısır/buğday + vitamin/elektrolit + taze ince kıyım yonca.'],
+      <String>['21–60 Gün (Büyütme & Mera)', '%16–18 HP', 'Tahıl/kepek karışımı + probiyotik + serbest grit & kalsiyum.'],
+      <String>['Damızlık Yumurtlama Dönemi', '%16–18 HP', '13–14 sa aydınlatma + kabuk/kireçtaşı + A-D3-E takviyesi.'],
     ];
     return ListView(
       padding: const EdgeInsets.all(12),
-      children: [
+      children: <Widget>[
         const Card(
           child: Padding(
             padding: EdgeInsets.all(12),
@@ -336,9 +356,9 @@ class _GooseCiftligimScreenState extends State<GooseCiftligimScreen> {
           (p) => Card(
             margin: const EdgeInsets.only(top: 8),
             child: ListTile(
-              title: Text(p.$1, style: const TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: Text(p.$3),
-              trailing: Chip(label: Text(p.$2)),
+              title: Text(p[0], style: const TextStyle(fontWeight: FontWeight.bold)),
+              subtitle: Text(p[2]),
+              trailing: Chip(label: Text(p[1])),
             ),
           ),
         ),
@@ -347,22 +367,21 @@ class _GooseCiftligimScreenState extends State<GooseCiftligimScreen> {
   }
 
   Widget _buildDataTable() {
-    final rows = _kayitlar.whereType>().toList();
-    if (rows.isEmpty) {
+    if (_kayitlar.isEmpty) {
       return const Center(child: Text('Bu modülde kayıt bulunamadı.'));
     }
 
-    List<String> columns;
+    final List<String> columns;
     if (_modul == 'yem_stok') {
-      columns = ['Kalem', 'Marka', 'Kategori', 'Miktar', 'Birim Fiyat'];
+      columns = <String>['Kalem', 'Marka', 'Kategori', 'Miktar', 'Birim Fiyat'];
     } else if (_modul == 'asi') {
-      columns = ['Sürü', 'Aşı / Tür', 'Tarih', 'Durum'];
+      columns = <String>['Sürü', 'Aşı / Tür', 'Tarih', 'Durum'];
     } else if (_modul == 'kulucka') {
-      columns = ['Parti', 'Irk/Kümes', 'Yumurta', 'Döllü', 'Sağlıklı', 'Aşama'];
+      columns = <String>['Parti', 'Irk/Kümes', 'Yumurta', 'Döllü', 'Sağlıklı', 'Aşama'];
     } else if (_modul == 'rapor') {
-      columns = ['Tarih', 'Yumurta', 'Yem (kg)', 'Fire'];
+      columns = <String>['Tarih', 'Yumurta', 'Yem (kg)', 'Fire'];
     } else {
-      columns = ['Sürü Adı', 'Irk', 'Mevcut', 'Dişi', 'Erkek', 'Alış'];
+      columns = <String>['Sürü Adı', 'Irk', 'Mevcut', 'Dişi', 'Erkek', 'Alış'];
     }
 
     return SingleChildScrollView(
@@ -373,10 +392,10 @@ class _GooseCiftligimScreenState extends State<GooseCiftligimScreen> {
         child: DataTable(
           headingRowColor: WidgetStateProperty.all(const Color(0xFFDCFCE7)),
           columns: columns.map((c) => DataColumn(label: Text(c, style: const TextStyle(fontWeight: FontWeight.bold)))).toList(),
-          rows: rows.map((r) {
-            List<DataCell> cells;
+          rows: _kayitlar.map((r) {
+            final List<DataCell> cells;
             if (_modul == 'yem_stok') {
-              cells = [
+              cells = <DataCell>[
                 DataCell(Text((r['ad'] ?? '').toString())),
                 DataCell(Text((r['marka'] ?? '-').toString())),
                 DataCell(Text((r['kategori'] ?? '-').toString())),
@@ -384,14 +403,14 @@ class _GooseCiftligimScreenState extends State<GooseCiftligimScreen> {
                 DataCell(Text('${r['birim_fiyat'] ?? '-'} ₺')),
               ];
             } else if (_modul == 'asi') {
-              cells = [
+              cells = <DataCell>[
                 DataCell(Text((r['suru_adi'] ?? '-').toString())),
                 DataCell(Text((r['asi_adi'] ?? r['uygulama_turu'] ?? '-').toString())),
                 DataCell(Text((r['tarih'] ?? '-').toString())),
                 DataCell(Text((r['durum'] ?? '-').toString())),
               ];
             } else if (_modul == 'kulucka') {
-              cells = [
+              cells = <DataCell>[
                 DataCell(Text((r['parti_kodu'] ?? '-').toString())),
                 DataCell(Text((r['irk'] ?? '-').toString())),
                 DataCell(Text('${r['yumurta_sayisi'] ?? 0}')),
@@ -400,14 +419,14 @@ class _GooseCiftligimScreenState extends State<GooseCiftligimScreen> {
                 DataCell(Text('${r['aktif_asama'] ?? 1}/6')),
               ];
             } else if (_modul == 'rapor') {
-              cells = [
+              cells = <DataCell>[
                 DataCell(Text((r['tarih'] ?? '-').toString())),
                 DataCell(Text('${r['yumurta'] ?? 0}')),
                 DataCell(Text('${r['yem_kg'] ?? 0}')),
                 DataCell(Text('${r['fire'] ?? 0}')),
               ];
             } else {
-              cells = [
+              cells = <DataCell>[
                 DataCell(Text((r['suru_adi'] ?? r['ad'] ?? '-').toString())),
                 DataCell(Text((r['irk'] ?? '-').toString())),
                 DataCell(Text('${r['mevcut_sayi'] ?? 0}')),
@@ -430,7 +449,7 @@ class _GooseCiftligimScreenState extends State<GooseCiftligimScreen> {
   Widget build(BuildContext context) {
     final toplamKayit = _kayitlar.length;
     return Column(
-      children: [
+      children: <Widget>[
         SizedBox(
           height: 48,
           child: ListView(
@@ -441,10 +460,10 @@ class _GooseCiftligimScreenState extends State<GooseCiftligimScreen> {
                   (m) => Padding(
                     padding: const EdgeInsets.only(right: 6),
                     child: ChoiceChip(
-                      label: Text(m.$2),
-                      selected: _modul == m.$1,
+                      label: Text(m[1]),
+                      selected: _modul == m[0],
                       onSelected: (_) {
-                        setState(() => _modul = m.$1);
+                        setState(() => _modul = m[0]);
                         _load();
                       },
                     ),
@@ -459,7 +478,7 @@ class _GooseCiftligimScreenState extends State<GooseCiftligimScreen> {
             spacing: 8,
             runSpacing: 6,
             crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
+            children: <Widget>[
               Text('Kayıt: $toplamKayit', style: const TextStyle(fontWeight: FontWeight.bold)),
               FilledButton.icon(
                 onPressed: _suruEkleDialog,
@@ -521,7 +540,8 @@ class _GooseCiftligimScreenState extends State<GooseCiftligimScreen> {
 }
 
 class _ChipStat extends StatelessWidget {
-  final String label, value;
+  final String label;
+  final String value;
   const _ChipStat(this.label, this.value);
 
   @override
@@ -534,7 +554,7 @@ class _ChipStat extends StatelessWidget {
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        children: [
+        children: <Widget>[
           Text(label, style: const TextStyle(fontSize: 11, color: Colors.black54)),
           Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
         ],
