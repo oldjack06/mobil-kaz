@@ -327,14 +327,11 @@ class GooseApiClient {
     return body;
   }
 
-  ;
-  }
-
   Future<List<dynamic>> crmBolumGetir(
     GooseSession session,
     String bolum,
   ) async {
-    final uri = Uri.parse('/crm_muhasebe.php').replace(
+    final uri = Uri.parse('${session.baseUrl}/crm_muhasebe.php').replace(
       queryParameters: <String, String>{'bolum': bolum},
     );
     final res = await http.get(uri, headers: _headers(session.token));
@@ -351,11 +348,11 @@ class GooseApiClient {
     return <dynamic>[];
   }
 
-  Future<Map<String, dynamic>> crmCariDetayGetir(
+  Future> crmCariDetayGetir(
     GooseSession session,
     int cariId,
   ) async {
-    final uri = Uri.parse('/crm_muhasebe.php').replace(
+    final uri = Uri.parse('${session.baseUrl}/crm_muhasebe.php').replace(
       queryParameters: <String, String>{
         'bolum': 'cari_detay',
         'cari_id': cariId.toString(),
@@ -372,11 +369,11 @@ class GooseApiClient {
     return <String, dynamic>{};
   }
 
-  Future<Map<String, dynamic>> crmIslemKaydet(
+  Future> crmIslemKaydet(
     GooseSession session,
     Map<String, dynamic> payload,
   ) async {
-    final uri = Uri.parse('/crm_muhasebe.php');
+    final uri = Uri.parse('${session.baseUrl}/crm_muhasebe.php');
     final res = await http.post(
       uri,
       headers: _headers(session.token),
