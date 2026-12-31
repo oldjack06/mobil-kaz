@@ -14,7 +14,7 @@ class ApiUnauthorizedException implements Exception {
 class ApiService {
   static const String baseUrl = GooseApiClient.defaultBaseUrl;
 
-  Future> _headers({bool auth = true}) async {
+  Future<Map<String, dynamic>> _headers({bool auth = true}) async {
     final headers = <String, String>{
       'Content-Type': 'application/json',
       'Accept': 'application/json',
@@ -33,7 +33,7 @@ class ApiService {
     await GooseSessionStorage.clearToken();
   }
 
-  Future> _decodeEnvelope(http.Response res) async {
+  Future<Map<String, dynamic>> _decodeEnvelope(http.Response res) async {
     Map<String, dynamic> body = <String, dynamic>{};
     if (res.body.trim().isNotEmpty) {
       final decoded = jsonDecode(res.body);
@@ -58,7 +58,7 @@ class ApiService {
     return body;
   }
 
-  Future> girisYap(String email, String password) async {
+  Future<Map<String, dynamic>> girisYap(String email, String password) async {
     final res = await http.post(
       Uri.parse('$baseUrl/login.php'),
       headers: await _headers(auth: false),
@@ -83,7 +83,7 @@ class ApiService {
     return data;
   }
 
-  Future> kuluckaOzetGetir() async {
+  Future<Map<String, dynamic>> kuluckaOzetGetir() async {
     final res = await http.get(
       Uri.parse('$baseUrl/kulucka_ozet.php'),
       headers: await _headers(),
@@ -92,7 +92,7 @@ class ApiService {
     return (body['data'] as Map<String, dynamic>? ?? <String, dynamic>{});
   }
 
-  Future> partiKaydet(Map<String, dynamic> payload) async {
+  Future<Map<String, dynamic>> partiKaydet(Map<String, dynamic> payload) async {
     final res = await http.post(
       Uri.parse('$baseUrl/parti_kaydet.php'),
       headers: await _headers(),
@@ -102,7 +102,7 @@ class ApiService {
     return (body['data'] as Map<String, dynamic>? ?? <String, dynamic>{});
   }
 
-  Future> fenerlemeKaydet({
+  Future<Map<String, dynamic>> fenerlemeKaydet({
     required int yuklemeId,
     required String tarih,
     required int dolulukOrani,
@@ -128,7 +128,7 @@ class ApiService {
     return (body['data'] as Map<String, dynamic>? ?? <String, dynamic>{});
   }
 
-  Future> cikimKaydet({
+  Future<Map<String, dynamic>> cikimKaydet({
     required int yuklemeId,
     required bool aktarim,
     required int cikimMakineId,
@@ -164,7 +164,7 @@ class ApiService {
     return (body['data'] as Map<String, dynamic>? ?? <String, dynamic>{});
   }
 
-  Future> cevirmeLogKaydet(Map<String, dynamic> payload) async {
+  Future<Map<String, dynamic>> cevirmeLogKaydet(Map<String, dynamic> payload) async {
     // API tarafındaki dosya adı cevirme_log.php ise bunu kullan
     final res = await http.post(
       Uri.parse('$baseUrl/cevirme_log.php'),
