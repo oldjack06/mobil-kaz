@@ -386,8 +386,8 @@ class _GooseCiftligimScreenState extends State<GooseCiftligimScreen> {
           DataCell(Text((r['ad'] ?? '').toString())),
           DataCell(Text((r['marka'] ?? '-').toString())),
           DataCell(Text((r['kategori'] ?? '-').toString())),
-          DataCell(Text(' ')),
-          DataCell(Text(' TL')),
+          const DataCell(Text(' ')),
+          const DataCell(Text(' TL')),
         ];
       } else if (_modul == 'asi') {
         cells = <DataCell>[
@@ -400,25 +400,25 @@ class _GooseCiftligimScreenState extends State<GooseCiftligimScreen> {
         cells = <DataCell>[
           DataCell(Text((r['parti_kodu'] ?? '-').toString())),
           DataCell(Text((r['irk'] ?? '-').toString())),
-          DataCell(Text('')),
-          DataCell(Text('')),
-          DataCell(Text('')),
-          DataCell(Text('/6')),
+          const DataCell(Text('')),
+          const DataCell(Text('')),
+          const DataCell(Text('')),
+          const DataCell(Text('/6')),
         ];
       } else if (_modul == 'rapor') {
         cells = <DataCell>[
           DataCell(Text((r['tarih'] ?? '-').toString())),
-          DataCell(Text('')),
-          DataCell(Text('')),
-          DataCell(Text('')),
+          const DataCell(Text('')),
+          const DataCell(Text('')),
+          const DataCell(Text('')),
         ];
       } else {
         cells = <DataCell>[
           DataCell(Text((r['suru_adi'] ?? r['ad'] ?? '-').toString())),
           DataCell(Text((r['irk'] ?? '-').toString())),
-          DataCell(Text('')),
-          DataCell(Text('')),
-          DataCell(Text('')),
+          const DataCell(Text('')),
+          const DataCell(Text('')),
+          const DataCell(Text('')),
           DataCell(Text((r['alis_tarihi'] ?? '-').toString())),
         ];
       }
