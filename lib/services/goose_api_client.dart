@@ -326,4 +326,24 @@ class GooseApiClient {
     }
     return body;
   }
+
+  Future<Map<String, dynamic>> crmIslemKaydet(
+    GooseSession session,
+    Map<String, dynamic> payload,
+  ) async {
+    final uri = Uri.parse('$baseUrl/crm_muhasebe.php');
+    final res = await http.post(
+      uri,
+      headers: _headers(session.token),
+      body: jsonEncode(payload),
+    );
+    final decoded = jsonDecode(res.body);
+    if (res.statusCode >= 400 || decoded is! Map<String, dynamic> || decoded['ok'] != true) {
+      final msg = decoded is Map ? (decoded['message'] ?? 'CRM işlemi kaydedilemedi.') : 'CRM işlemi kaydedilemedi.';
+      throw Exception(msg.toString());
+    }
+    final data = decoded['data'];
+    if (data is Map<String, dynamic>) return data;
+    return <String, dynamic>{'ok': true};
+  }
 }
