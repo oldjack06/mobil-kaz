@@ -252,8 +252,8 @@ class _GooseShellScreenState extends State<GooseShellScreen> {
                 ),
               ),
               Padding(
-                padding: EdgeInsets.all(12),
-                child: Text('Sürüm: \', style: TextStyle(color: Colors.white54, fontSize: 12)),
+                padding: const EdgeInsets.all(12),
+                child: Text('Sürüm: $appVersion', style: const TextStyle(color: Colors.white54, fontSize: 12)),
               ),
             ],
           ),
@@ -360,4 +360,3 @@ class _AdminOzetView extends StatelessWidget {
     );
   }
 }
-```[cite: 28, 34]
