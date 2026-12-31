@@ -331,7 +331,7 @@ class GooseApiClient {
     String bolum,
   ) async {
     final uri = Uri.parse('${session.baseUrl}/crm_muhasebe.php').replace(
-      queryParameters: Map<String, String>{'bolum': bolum},
+      queryParameters: <String, String>{'bolum': bolum},
     );
     final res = await http.get(uri, headers: _headers(session.token));
     final decoded = jsonDecode(res.body);
@@ -352,7 +352,7 @@ class GooseApiClient {
     int cariId,
   ) async {
     final uri = Uri.parse('${session.baseUrl}/crm_muhasebe.php').replace(
-      queryParameters: Map<String, String>{
+      queryParameters: <String, String>{
         'bolum': 'cari_detay',
         'cari_id': cariId.toString(),
       },
