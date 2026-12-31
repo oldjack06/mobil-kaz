@@ -325,6 +325,8 @@ class GooseApiClient {
       throw Exception(body['message'] ?? 'Asistan yanıt veremedi');
     }
     return body;
+  }
+
   Future<List<dynamic>> crmBolumGetir(
     GooseSession session,
     String bolum,
