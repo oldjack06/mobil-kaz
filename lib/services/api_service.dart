@@ -14,7 +14,7 @@ class ApiUnauthorizedException implements Exception {
 class ApiService {
   static const String baseUrl = GooseApiClient.defaultBaseUrl;
 
-  Future<Map<String, dynamic>> _headers({bool auth = true}) async {
+  Future<Map<String, String>> _headers({bool auth = true}) async {
     final headers = <String, String>{
       'Content-Type': 'application/json',
       'Accept': 'application/json',
