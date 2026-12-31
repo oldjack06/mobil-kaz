@@ -1,65 +1,108 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
+import 'goose_api_client.dart';
+import 'goose_session_storage.dart';
+
+class ApiUnauthorizedException implements Exception {
+  final String message;
+  ApiUnauthorizedException(this.message);
+  @override
+  String toString() => message;
+}
 
 class ApiService {
-  static const String baseUrl = 'https://kaz.zeonyazilim.com/api';
+  static const String baseUrl = GooseApiClient.defaultBaseUrl;
 
-  Future<String?> _tokenAl() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString('auth_token');
-  }
-
-  Future<void> _tokenKaydet(String token) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('auth_token', token);
+  Future> _headers({bool auth = true}) async {
+    final headers = <String, String>{
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+    };
+    if (auth) {
+      final session = await GooseSessionStorage.readSession();
+      final token = session.token;
+      if (token != null && token.isNotEmpty) {
+        headers['Authorization'] = 'Bearer $token';
+      }
+    }
+    return headers;
   }
 
   Future<void> cikisYap() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('auth_token');
+    await GooseSessionStorage.clearToken();
   }
 
-  Future<Map<String, dynamic>> girisYap(String email, String password) async {
+  Future> _decodeEnvelope(http.Response res) async {
+    Map<String, dynamic> body = <String, dynamic>{};
+    if (res.body.trim().isNotEmpty) {
+      final decoded = jsonDecode(res.body);
+      if (decoded is Map<String, dynamic>) {
+        body = decoded;
+      }
+    }
+
+    if (res.statusCode == 401) {
+      await GooseSessionStorage.clearToken();
+      throw ApiUnauthorizedException(
+        (body['message'] ?? 'Oturum süresi doldu').toString(),
+      );
+    }
+
+    final isOk = body['ok'] == true || body['ok'] == 1;
+    if (res.statusCode >= 400 || !isOk) {
+      throw Exception(
+        (body['message'] ?? 'İstek başarısız (${res.statusCode})').toString(),
+      );
+    }
+    return body;
+  }
+
+  Future> girisYap(String email, String password) async {
     final res = await http.post(
       Uri.parse('$baseUrl/login.php'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({'email': email, 'password': password}),
+      headers: await _headers(auth: false),
+      body: jsonEncode({
+        'email': email,
+        'password': password,
+        'cihaz_adi': 'Goose Flutter Mobil',
+      }),
     );
-    final data = jsonDecode(res.body) as Map<String, dynamic>;
-    if (data['token'] != null) {
-      await _tokenKaydet(data['token'].toString());
+    final body = await _decodeEnvelope(res);
+    final data = (body['data'] as Map<String, dynamic>? ?? <String, dynamic>{});
+    final token = data['token']?.toString();
+    if (token != null && token.isNotEmpty) {
+      final prev = await GooseSessionStorage.readSession();
+      await GooseSessionStorage.saveSession(
+        token: token,
+        baseUrl: baseUrl,
+        email: (data['email'] ?? email).toString(),
+        rememberMe: prev.rememberMe,
+      );
     }
     return data;
   }
 
-  Future<Map<String, dynamic>> kuluckaOzetGetir() async {
-    final token = await _tokenAl();
+  Future> kuluckaOzetGetir() async {
     final res = await http.get(
       Uri.parse('$baseUrl/kulucka_ozet.php'),
-      headers: {
-        'Content-Type': 'application/json',
-        if (token != null) 'Authorization': 'Bearer $token',
-      },
+      headers: await _headers(),
     );
-    return jsonDecode(res.body) as Map<String, dynamic>;
+    final body = await _decodeEnvelope(res);
+    return (body['data'] as Map<String, dynamic>? ?? <String, dynamic>{});
   }
 
-  Future<Map<String, dynamic>> partiKaydet(Map<String, dynamic> payload) async {
-    final token = await _tokenAl();
+  Future> partiKaydet(Map<String, dynamic> payload) async {
     final res = await http.post(
       Uri.parse('$baseUrl/parti_kaydet.php'),
-      headers: {
-        'Content-Type': 'application/json',
-        if (token != null) 'Authorization': 'Bearer $token',
-      },
+      headers: await _headers(),
       body: jsonEncode(payload),
     );
-    return jsonDecode(res.body) as Map<String, dynamic>;
+    final body = await _decodeEnvelope(res);
+    return (body['data'] as Map<String, dynamic>? ?? <String, dynamic>{});
   }
 
-  Future<Map<String, dynamic>> fenerlemeKaydet({
+  Future> fenerlemeKaydet({
     required int yuklemeId,
     required String tarih,
     required int dolulukOrani,
@@ -68,13 +111,9 @@ class ApiService {
     required int oluEmbriyo,
     required String notlar,
   }) async {
-    final token = await _tokenAl();
     final res = await http.post(
       Uri.parse('$baseUrl/fenerleme_kaydet.php'),
-      headers: {
-        'Content-Type': 'application/json',
-        if (token != null) 'Authorization': 'Bearer $token',
-      },
+      headers: await _headers(),
       body: jsonEncode({
         'yukleme_id': yuklemeId,
         'tarih': tarih,
@@ -85,10 +124,11 @@ class ApiService {
         'notlar': notlar,
       }),
     );
-    return jsonDecode(res.body) as Map<String, dynamic>;
+    final body = await _decodeEnvelope(res);
+    return (body['data'] as Map<String, dynamic>? ?? <String, dynamic>{});
   }
 
-  Future<Map<String, dynamic>> cikimKaydet({
+  Future> cikimKaydet({
     required int yuklemeId,
     required bool aktarim,
     required int cikimMakineId,
@@ -102,13 +142,9 @@ class ApiService {
     required int cikmayan,
     required String durum,
   }) async {
-    final token = await _tokenAl();
     final res = await http.post(
       Uri.parse('$baseUrl/cikim_kaydet.php'),
-      headers: {
-        'Content-Type': 'application/json',
-        if (token != null) 'Authorization': 'Bearer $token',
-      },
+      headers: await _headers(),
       body: jsonEncode({
         'yukleme_id': yuklemeId,
         'cikim_makinesi_aktarim': aktarim ? 1 : 0,
@@ -124,19 +160,18 @@ class ApiService {
         'durum': durum,
       }),
     );
-    return jsonDecode(res.body) as Map<String, dynamic>;
+    final body = await _decodeEnvelope(res);
+    return (body['data'] as Map<String, dynamic>? ?? <String, dynamic>{});
   }
 
-  Future<Map<String, dynamic>> cevirmeLogKaydet(Map<String, dynamic> payload) async {
-    final token = await _tokenAl();
+  Future> cevirmeLogKaydet(Map<String, dynamic> payload) async {
+    // API tarafındaki dosya adı cevirme_log.php ise bunu kullan
     final res = await http.post(
-      Uri.parse('$baseUrl/cevirme_log_kaydet.php'),
-      headers: {
-        'Content-Type': 'application/json',
-        if (token != null) 'Authorization': 'Bearer $token',
-      },
+      Uri.parse('$baseUrl/cevirme_log.php'),
+      headers: await _headers(),
       body: jsonEncode(payload),
     );
-    return jsonDecode(res.body) as Map<String, dynamic>;
+    final body = await _decodeEnvelope(res);
+    return (body['data'] as Map<String, dynamic>? ?? <String, dynamic>{});
   }
 }
