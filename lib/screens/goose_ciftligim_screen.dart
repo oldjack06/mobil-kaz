@@ -380,7 +380,7 @@ class _GooseCiftligimScreenState extends State<GooseCiftligimScreen> {
 
     final dataRows = <DataRow>[];
     for (final r in _kayitlar) {
-      final cells = <DataCell>[];
+      late List<DataCell> cells;
       if (_modul == 'yem_stok') {
         cells = <DataCell>[
           DataCell(Text((r['ad'] ?? '').toString())),
